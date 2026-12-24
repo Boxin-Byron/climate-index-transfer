@@ -1,6 +1,6 @@
 # 毕业论文研究协作
 
-收到用户委托的多环节研究任务时，由主会话先读 README.md、PROTOCOL.md 和 STATUS.md，确定问题、对照、检验时段、预算和停止条件。按需并行委派 ocean_data、forecast_model、independent_audit 三个角色，互不覆盖文件。由主会话统一更新 STATUS.md，核对结果并向用户简明报告。简单查询无需分派。例行工作不发进度闲聊。
+收到用户委托的多环节研究任务时，由主会话先读 README.md、PLAN.md 和 STATUS.md，确定问题、对照、检验时段、预算和停止条件。当前只研究 Niño3.4，PROTOCOL.md 记录已完成的第一轮。按需并行委派 ocean_data、forecast_model、independent_audit 三个角色，互不覆盖文件。由主会话统一更新 STATUS.md，核对结果并向用户简明报告。简单查询无需分派。例行工作不发进度闲聊。
 
 - 数据下载和派生数据均留在课题组服务器。只在服务器工作区使用 bash scripts/direct.sh URL 文件名，禁止代理回退。本机仅保留代码、方案和必要的结果摘要。不要改动中期档案。
 - 登录节点只做轻量管理。模型、统计和全量数据整理使用 Slurm，不能在管理节点直接训练。第一轮使用 .venv，最多两项各 4 核并行。每次扩展研究先核对队列和资源。
