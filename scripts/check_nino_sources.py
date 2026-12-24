@@ -31,13 +31,17 @@ def label(i):
 def series(path):
     with path.open(encoding="latin1") as src:
         first, last = map(int, next(src).split())
+        parsed = []
         for yr in range(first, last+1):
             fields = next(src).split()
             if len(fields)!=13 or int(fields[0])!=yr:
                 raise ValueError(f"{path.name}: malformed record for {yr}")
             for month, v in enumerate(fields[1:], 1):
                 x = float(v)
-                yield stamp(yr,month), np.isfinite(x) and abs(x)<15
+                parsed.append((stamp(yr,month), x))
+        sentinel = float(next(src).strip())
+        for when, x in parsed:
+            yield when, np.isfinite(x) and x != sentinel and abs(x)<15
 
 
 def slp(path):
@@ -69,6 +73,10 @@ def audit(root, name):
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     if sha != path.with_name(name+".sha256").read_text().split()[0]:
         raise ValueError(f"Checksum mismatch for {name}")
+    with Path("results/nino34/source_audit.csv").open(encoding="utf-8") as f:
+        frozen = {row["source"]:row["sha256"] for row in csv.DictReader(f)}
+    if frozen[name] != sha:
+        raise ValueError(f"New source version for {name}. Verify revisions before reuse.")
     reader = slp if name.endswith(".gz") else olr if name.endswith(".nc") else series
     records = list(reader(path))
     dates = [k for k,_ in records]
