@@ -72,3 +72,5 @@ dist/
 *.out
 *.err
 paired_forecasts.csv
+yearly_predictions.csv
+run_meta.json

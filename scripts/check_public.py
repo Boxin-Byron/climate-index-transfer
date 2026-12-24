@@ -37,7 +37,8 @@ def main():
         if (stage!="0" or mode not in {"100644","100755"} or
                 path.suffix.lower() in DENIED or path.name.startswith(".env") or
                 path.parts[0] in {"data","targets","runs","logs","baseline",".venv"} or
-                path.name in {"auth.json","id_rsa","id_ed25519","paired_forecasts.csv"}):
+                path.name in {"auth.json","id_rsa","id_ed25519","paired_forecasts.csv",
+                              "yearly_predictions.csv","run_meta.json"}):
             raise SystemExit("Review before publishing: " + name)
         end = raw_blobs.index(b"\n", pos)
         actual, kind, length = raw_blobs[pos:end].split()
