@@ -1,0 +1,23 @@
+{
+  "device": "cuda",
+  "parameters": 341572117,
+  "input": [
+    1,
+    21,
+    32,
+    72
+  ],
+  "maps": [
+    1,
+    30,
+    21,
+    32,
+    72
+  ],
+  "indices": [
+    1,
+    30,
+    10
+  ],
+  "test": "random input and weights; all-ocean mask; no skill assessment"
+}

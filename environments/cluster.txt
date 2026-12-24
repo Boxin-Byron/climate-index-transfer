@@ -1,0 +1,7 @@
+# Reference stack of the first Slurm run (Linux x86-64, Python 3.9.12).
+# Install the CPU wheel separately from the official PyTorch CPU index.
+numpy==1.21.5
+scipy==1.7.3
+typing-extensions>=4.10
+sympy==1.13.1
+# torch==2.6.0+cpu

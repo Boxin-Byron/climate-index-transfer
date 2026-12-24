@@ -1,0 +1,20 @@
+[project]
+name = "climate-index-transfer"
+version = "0.1.0"
+description = "Seasonal climate index hindcasts and controlled transfer-learning experiments"
+readme = "README.md"
+requires-python = ">=3.9,<3.14"
+dependencies = ["numpy>=1.21.5,<2.3", "scipy>=1.7.3,<1.17"]
+
+[project.optional-dependencies]
+train = ["torch>=2.6,<3"]
+plots = ["matplotlib>=3.5"]
+archive = ["openpyxl>=3.1", "netCDF4>=1.6"]
+ham = ["tensorflow==2.20.0", "netCDF4>=1.6"]
+deepenso = ["torch>=2.6,<3", "netCDF4>=1.6"]
+
+[tool.uv]
+package = false
+
+[tool.setuptools]
+packages = []

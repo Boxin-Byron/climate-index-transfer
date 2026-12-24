@@ -1,0 +1,47 @@
+{
+  "doi": "10.5281/zenodo.4646653",
+  "title": "Res-CNN_ENSO",
+  "license": "cc-by-4.0",
+  "files": [
+    {
+      "key": "CMIP5.input.36mon.1861_2001.nc",
+      "size": 1473609156,
+      "checksum": "md5:7ce07f90fcd0ac65156a4fcd25965860"
+    },
+    {
+      "key": "CMIP5.label.12mon.1863_2003.nc",
+      "size": 167076,
+      "checksum": "md5:3dd9e35341e68ad3e2c4fd77b6e4ce39"
+    },
+    {
+      "key": "GODAS.input.36mon.1980_2015.nc",
+      "size": 17918560,
+      "checksum": "md5:94cd3740b6b3aae55100f689a78e964d"
+    },
+    {
+      "key": "GODAS.label.12mn_2mv.1982_2017.nc",
+      "size": 3304,
+      "checksum": "md5:dd64f0e2de08ba83f91de8fd6bfd6493"
+    },
+    {
+      "key": "GODAS.label.12mn_3mv.1982_2017.nc",
+      "size": 3284,
+      "checksum": "md5:3bca2bcd9c9b734137ec3761f9e00132"
+    },
+    {
+      "key": "GODAS.label.12mon.1982_2017.nc",
+      "size": 3284,
+      "checksum": "md5:3bca2bcd9c9b734137ec3761f9e00132"
+    },
+    {
+      "key": "SODA.input.36mon.1871_1970.nc",
+      "size": 49769572,
+      "checksum": "md5:bab66181ecda7cbbc012568691305dbe"
+    },
+    {
+      "key": "SODA.label.12mon.1873_1972.nc",
+      "size": 6856,
+      "checksum": "md5:cae9a169fb0beaebf48ec4be6bf2286b"
+    }
+  ]
+}

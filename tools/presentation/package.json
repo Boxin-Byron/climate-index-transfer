@@ -1,0 +1,6 @@
+{
+  "name": "enso-presentation-tools",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": { "pptxgenjs": "4.0.1" }
+}
