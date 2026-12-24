@@ -1,0 +1,5 @@
+source,calendar_start,calendar_end,missing_months_1983_2017,affected_3mo_windows,first_affected_start,last_affected_start,sha256
+hadslp2r.asc.gz,1850-01,2019-12,0,0,,,b22fb8f70e4cdff6ed3cbb177bd0d2f94d0b70356169e9307663a24a881e5e66
+soi.long.data,1866-01,2025-12,0,0,,,496cfd97caf2bb1750cc2ade93fdff894a760ad79f7fba2374084e67fa750513
+noaa-olr.mon.mean.nc,1974-06,2022-12,0,0,,,8631b779725d56afbcfe9d39a14839be68b74137b700d3d88cda1498e562e59e
+olr.data,1974-01,2026-12,6,8,2010-01,2010-08,ae23068f3e87d8951d54cad3637ddc10b372424a03a1cc5945ed035d5b7ea602
