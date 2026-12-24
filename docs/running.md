@@ -46,6 +46,8 @@ python -B scripts/nino_auxiliary.py --runs-root runs/winter --out runs/winter-au
 
 大气试验在 2 个固定海洋预测基础上各评估 8 种方案。只通过正式命令行入口运行，先检查中期成员、18 份训练记录与保存的权重。仅发布审核过的汇总表。逐年预测、环境元数据、日志和权重保留在服务器。
 
+从仓库根目录执行 `python scripts/plot_djf.py`，可从已发布的配对汇总复绘[冬季对比图](../results/nino34/comparison.png)，需要 Matplotlib。核对自有训练批次可增加 `--scores runs/winter-scores --aux runs/winter-aux --out runs/comparison.png`。
+
 ## 轻量复核
 
 在干净检出中，从仓库根目录执行 README 的标准库测试。模型测试使用 PyTorch CPU，独立于下载逻辑。
