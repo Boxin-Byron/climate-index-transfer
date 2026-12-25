@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+[微调强度与迁移](results/nino34/anchored/README.md)已复算 48 份权重、6 个参数中点和 4 项同时区间。XRO 约束预训练后仅用标签更新 50 步，提前 13–23 个月的 GODAS 平均 RMSE 为 0.7994 ℃。继续到第 620 步为 0.8810 ℃，差值的单项区间跨零。这个早期快照引出了[统一步数对照](docs/matched-steps.md)，按探索性结果报告。
+
 [门控融合](results/nino34/routed/README.md)已核对 21 个微调任务、42 份权重和两套十折训练预报。GODAS 上，提前 13–23 个月的动态混合相对无门控对照平均 RMSE 增加 0.0015 ℃，区间跨零。已按同一检验窗口绘制[三个模型的季节矩阵和误差差值](results/nino34/season_interaction/figures/season_landscape.png)。
 
 [季节差异的同时检验](results/nino34/season_interaction/README.md)使用相同目标首年和提前量，合并前的 3,625 条记录全部与扩展表一致。共享模型中 `both` 和 `xro` 的 18 份状态已逐一复算。针对预训练与微调分数之间的反转，另设[迁移诊断](docs/transfer-drift.md)，单独记录其后验性质。
