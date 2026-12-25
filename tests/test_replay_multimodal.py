@@ -311,54 +311,157 @@ class TestShardingAndPureHelpers(unittest.TestCase):
         }
         self.assertEqual(len(expected), 988)
 
-        def write_metrics(path: Path, rows: list) -> None:
+        def write_metrics(path: Path, rows: list, header: list = None) -> None:
             with path.open("w", encoding="utf-8", newline="") as handle:
                 writer = csv.writer(handle, lineterminator="\n")
-                writer.writerow(replay.EXPECTED_METRICS_HEADER)
+                writer.writerow(replay.EXPECTED_METRICS_HEADER if header is None else header)
                 writer.writerows(rows)
 
-        base_rows = [
-            [v, str(st), sea, "0.5", "0.7", "0.4", "-0.02", "0.95"]
-            for (v, st, sea) in expected.keys()
+        def make_row(
+            variant: str,
+            step: int,
+            season: str,
+            rmse: str = "0.5",
+            r_val: str = "0.7",
+            mae: str = "0.4",
+            bias: str = "-0.02",
+            sd_ratio: str = "0.95",
+        ) -> list:
+            windows = "216" if season == "ALL" else "18"
+            members = "3" if variant in ("raw", "monthly_ocean") else "9"
+            trainable = str(replay.EXPECTED_TRAINABLE_PARAMS[variant])
+            return [
+                variant, str(step), season, "18", windows, members,
+                trainable, rmse, r_val, mae, bias, sd_ratio,
+            ]
+
+        base_rows = [make_row(v, st, sea) for (v, st, sea) in expected.keys()]
+        monthly_rows = [
+            make_row("monthly_ocean", 0, sea, "0.9", "0.3", "0.8", "0.1", "0.6")
+            for sea in replay.ALL_SEASON_NAMES
         ]
-        monthly_row = ["monthly_ocean", "ref", "JFM", "0.9", "0.3", "0.8", "0.1", "0.6"]
-        monthly_empty_step = ["monthly_ocean", "", "FMA", "0.9", "0.3", "0.8", "0.1", "0.6"]
-        monthly_blank_step = ["monthly_ocean", " ", "MAM", "0.9", "0.3", "0.8", "0.1", "0.6"]
+        full_rows = base_rows + monthly_rows
+        self.assertEqual(len(full_rows), 1001)
+
+        idx_joint = next(i for i, r in enumerate(full_rows) if r[0] == "joint" and r[1] == "60" and r[2] == "JFM")
+        idx_joint_all = next(i for i, r in enumerate(full_rows) if r[0] == "joint" and r[1] == "60" and r[2] == "ALL")
+        idx_raw = next(i for i, r in enumerate(full_rows) if r[0] == "raw" and r[2] == "JFM")
+        idx_mo = next(i for i, r in enumerate(full_rows) if r[0] == "monthly_ocean" and r[2] == "JFM")
+        idx_mo_all = next(i for i, r in enumerate(full_rows) if r[0] == "monthly_ocean" and r[2] == "ALL")
 
         with tempfile.TemporaryDirectory() as tmp:
             metrics_path = Path(tmp) / "metrics.csv"
 
-            # Exact pass with ignored monthly_ocean rows (including empty step "").
-            write_metrics(metrics_path, base_rows + [monthly_row, monthly_empty_step])
+            # Exact 12-column, 1001-row pass.
+            write_metrics(metrics_path, full_rows)
             self.assertEqual(replay.validate_metrics_csv(metrics_path, expected), 0.0)
 
-            # Fail on whitespace-only step for monthly_ocean.
-            write_metrics(metrics_path, base_rows + [monthly_blank_step])
+            # Fail on old 8-column header.
+            old_header = ["variant", "step", "season", "rmse", "r", "mae", "bias", "sd_ratio"]
+            write_metrics(metrics_path, full_rows, header=old_header)
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
-            # Fail on duplicate monthly_ocean row with empty step.
-            write_metrics(metrics_path, base_rows + [monthly_empty_step, monthly_empty_step])
+            # Fail on wrong row column counts (8, 11, 13).
+            for bad_row in (full_rows[0][:8], full_rows[0][:11], full_rows[0] + ["0"]):
+                bad_cols = [list(r) for r in full_rows]
+                bad_cols[0] = bad_row
+                write_metrics(metrics_path, bad_cols)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on missing monthly_ocean rows (988 rows or 1000 rows).
+            write_metrics(metrics_path, base_rows)
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
+            write_metrics(metrics_path, full_rows[:-1])
+            with self.assertRaises(replay.VerificationError):
+                replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on duplicate monthly_ocean row.
+            write_metrics(metrics_path, full_rows + [monthly_rows[0]])
+            with self.assertRaises(replay.VerificationError):
+                replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on invalid monthly_ocean step values.
+            for bad_step in ("", " ", "ref", "1", "60"):
+                bad_mo = [list(r) for r in full_rows]
+                bad_mo[idx_mo][1] = bad_step
+                write_metrics(metrics_path, bad_mo)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on empty or non-finite metric cell on monthly_ocean.
+            for bad_metric in ("", "nan", "inf"):
+                bad_mo = [list(r) for r in full_rows]
+                bad_mo[idx_mo][7] = bad_metric
+                write_metrics(metrics_path, bad_mo)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on wrong n_years (17, 19) on variant and monthly_ocean.
+            for row_idx in (idx_joint, idx_mo):
+                for bad_ny in ("17", "19"):
+                    bad_ny_rows = [list(r) for r in full_rows]
+                    bad_ny_rows[row_idx][3] = bad_ny
+                    write_metrics(metrics_path, bad_ny_rows)
+                    with self.assertRaises(replay.VerificationError):
+                        replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on wrong windows (216 on JFM, 18 on ALL) on variant and monthly_ocean.
+            for row_idx, bad_win in (
+                (idx_joint, "216"),
+                (idx_joint_all, "18"),
+                (idx_mo, "216"),
+                (idx_mo_all, "18"),
+            ):
+                bad_win_rows = [list(r) for r in full_rows]
+                bad_win_rows[row_idx][4] = bad_win
+                write_metrics(metrics_path, bad_win_rows)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on wrong members (3 on variant, 9 on raw, 9 on monthly_ocean).
+            for row_idx, bad_mem in (
+                (idx_joint, "3"),
+                (idx_raw, "9"),
+                (idx_mo, "9"),
+            ):
+                bad_mem_rows = [list(r) for r in full_rows]
+                bad_mem_rows[row_idx][5] = bad_mem
+                write_metrics(metrics_path, bad_mem_rows)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
+
+            # Fail on wrong trainable (521 on joint, 1 on raw, 1 on monthly_ocean).
+            for row_idx, bad_trn in (
+                (idx_joint, "521"),
+                (idx_raw, "1"),
+                (idx_mo, "1"),
+            ):
+                bad_trn_rows = [list(r) for r in full_rows]
+                bad_trn_rows[row_idx][6] = bad_trn
+                write_metrics(metrics_path, bad_trn_rows)
+                with self.assertRaises(replay.VerificationError):
+                    replay.validate_metrics_csv(metrics_path, expected)
 
             # Pass within 1e-7 tolerance (+5e-8).
-            within = [list(r) for r in base_rows]
-            within[0][3] = f"{0.5 + 5e-8:.12f}"
+            within = [list(r) for r in full_rows]
+            within[0][7] = f"{0.5 + 5e-8:.12f}"
             write_metrics(metrics_path, within)
             err = replay.validate_metrics_csv(metrics_path, expected)
             self.assertLessEqual(err, replay.METRICS_TOL)
             self.assertGreater(err, 4e-8)
 
             # Fail on > 1e-7 tamper (+2e-7).
-            outside = [list(r) for r in base_rows]
-            outside[0][3] = f"{0.5 + 2e-7:.12f}"
+            outside = [list(r) for r in full_rows]
+            outside[0][7] = f"{0.5 + 2e-7:.12f}"
             write_metrics(metrics_path, outside)
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
             # Fail on non-canonical integer step ("060") and duplicate "60"/"060".
-            dup_060 = [list(r) for r in base_rows]
+            dup_060 = [list(r) for r in full_rows]
             step60_idx = next(i for i, r in enumerate(dup_060) if r[1] == "60")
             padded = list(dup_060[step60_idx])
             padded[1] = "060"
@@ -366,7 +469,7 @@ class TestShardingAndPureHelpers(unittest.TestCase):
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
-            replaced_060 = [list(r) for r in base_rows]
+            replaced_060 = [list(r) for r in full_rows]
             replaced_060[step60_idx][1] = "060"
             write_metrics(metrics_path, replaced_060)
             with self.assertRaises(replay.VerificationError):
@@ -374,28 +477,26 @@ class TestShardingAndPureHelpers(unittest.TestCase):
 
             # Fail on underscore or whitespace-padded float cell.
             for bad_num in ("0.5_0", " 0.5 "):
-                bad_float = [list(r) for r in base_rows]
-                bad_float[0][3] = bad_num
+                bad_float = [list(r) for r in full_rows]
+                bad_float[0][7] = bad_num
                 write_metrics(metrics_path, bad_float)
                 with self.assertRaises(replay.VerificationError):
                     replay.validate_metrics_csv(metrics_path, expected)
 
-            # Fail on missing row.
-            write_metrics(metrics_path, base_rows[:-1])
+            # Fail on missing variant/raw row.
+            write_metrics(metrics_path, full_rows[1:])
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
-            # Fail on duplicate row (and duplicate monthly_ocean row).
-            write_metrics(metrics_path, base_rows + [base_rows[0]])
-            with self.assertRaises(replay.VerificationError):
-                replay.validate_metrics_csv(metrics_path, expected)
-            write_metrics(metrics_path, base_rows + [monthly_row, monthly_row])
+            # Fail on duplicate variant/raw row.
+            write_metrics(metrics_path, full_rows + [full_rows[0]])
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
             # Fail on unknown variant.
-            bad_var = ["nonexistent", "60", "JFM", "0.5", "0.7", "0.4", "-0.02", "0.95"]
-            write_metrics(metrics_path, base_rows + [bad_var])
+            bad_var = make_row("joint", 60, "JFM")
+            bad_var[0] = "nonexistent"
+            write_metrics(metrics_path, full_rows + [bad_var])
             with self.assertRaises(replay.VerificationError):
                 replay.validate_metrics_csv(metrics_path, expected)
 
@@ -414,6 +515,15 @@ class TestShardingAndPureHelpers(unittest.TestCase):
 @unittest.skipUnless(HAS_NUMPY, "numpy unavailable")
 class TestStandardizationAndPhysical(unittest.TestCase):
     """NumPy-based tests for causal folds, wind masking/shuffling, salinity lag, and metrics."""
+
+    def test_metrics_header_matches_scorer(self) -> None:
+        import scripts.multimodal_score as scorer
+
+        self.assertEqual(len(scorer.METRICS_HEADER), 12)
+        self.assertEqual(replay.EXPECTED_METRICS_HEADER, scorer.METRICS_HEADER)
+        self.assertEqual(replay.ALL_25_VARIANTS, scorer.VARIANTS)
+        self.assertEqual(replay.STEPS, scorer.STEPS)
+        self.assertEqual(replay.SEASONS, scorer.SEASONS)
 
     def test_atm_standardization_and_causality(self) -> None:
         import numpy as np
@@ -657,13 +767,22 @@ class TestStandardizationAndPhysical(unittest.TestCase):
                 writer = csv.writer(handle, lineterminator="\n")
                 writer.writerow(replay.EXPECTED_METRICS_HEADER)
                 for (variant, step, season), vals in expected.items():
+                    windows = 216 if season == "ALL" else 18
+                    members = 3 if variant == "raw" else 9
+                    trainable = replay.EXPECTED_TRAINABLE_PARAMS[variant]
                     writer.writerow([
-                        variant, str(step), season,
+                        variant, str(step), season, "18", str(windows),
+                        str(members), str(trainable),
                         f"{vals['rmse']:.12g}", f"{vals['r']:.12g}",
                         f"{vals['mae']:.12g}", f"{vals['bias']:.12g}",
                         f"{vals['sd_ratio']:.12g}",
                     ])
-                writer.writerow(["monthly_ocean", "", "ALL", "0.9", "0.3", "0.8", "0.1", "0.6"])
+                for season in replay.ALL_SEASON_NAMES:
+                    windows = 216 if season == "ALL" else 18
+                    writer.writerow([
+                        "monthly_ocean", "0", season, "18", str(windows),
+                        "3", "0", "0.9", "0.3", "0.8", "0.1", "0.6",
+                    ])
 
             err = replay._verify_scores(
                 runs_root=runs_root,
@@ -732,6 +851,19 @@ class TestEndToEndReplay(unittest.TestCase):
 
         from models.multimodal import FusionAdapter
         from models.physical import PhysicalAdapter
+
+        for variant in replay.ALL_25_VARIANTS:
+            adapter = (
+                PhysicalAdapter(variant, init_seed=101)
+                if variant in replay.PHYSICAL_VARIANT_SET
+                else FusionAdapter(variant, init_seed=101)
+            )
+            trainable = sum(
+                int(p.numel()) * (2 if p.is_complex() else 1)
+                for p in adapter.parameters()
+                if p.requires_grad
+            )
+            self.assertEqual(trainable, replay.EXPECTED_TRAINABLE_PARAMS[variant])
 
         class DummyBackbone(nn.Module):
             def __init__(self, seed: int) -> None:

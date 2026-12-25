@@ -4,8 +4,9 @@ Validates base and physical NPZ archives and manifests, verifies frozen pooled
 ocean backbones, independently reconstructs causal expanding-window test folds
 (including daily wind masking/shuffling and lagged salinity standardization),
 replays all 25 adapter variants at steps (20, 60, 120) against saved
-``predictions.csv`` outputs, and optionally recomputes all 988 aggregate rows
-in ``metrics.csv`` from the 162 completed tasks.
+``predictions.csv`` outputs, and optionally validates all 1001 rows in
+``metrics.csv`` (988 recomputed rows plus 13 external ``monthly_ocean`` rows)
+from the 162 completed tasks.
 
 Independence boundary:
 - Imports only ``FusionAdapter`` / ``VARIANTS`` from ``models.multimodal``,
@@ -111,7 +112,8 @@ EXPECTED_PRED_HEADER: List[str] = [
     "year", "month", "ocean_seed", "adapter_seed", "variant", "step", "truth", "pred",
 ]
 EXPECTED_METRICS_HEADER: List[str] = [
-    "variant", "step", "season", "rmse", "r", "mae", "bias", "sd_ratio",
+    "variant", "step", "season", "n_years", "windows", "members",
+    "trainable", "rmse", "r", "mae", "bias", "sd_ratio",
 ]
 SEASONS: Tuple[str, ...] = (
     "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA",
@@ -122,8 +124,42 @@ EXPECTED_VAR_STEPS: List[Tuple[str, int]] = (
     [("raw", 0)]
     + [(variant, step) for variant in ALL_25_VARIANTS for step in STEPS]
 )
+EXPECTED_N_YEARS = len(TEST_YEARS)  # 18
+EXPECTED_WINDOWS_ALL = EXPECTED_N_YEARS * N_MONTHS  # 216
+EXPECTED_BASE_MEMBERS = len(OCEAN_SEEDS)  # 3
+EXPECTED_MONTHLY_OCEAN_ROWS = len(ALL_SEASON_NAMES)  # 13
 EXPECTED_PRED_ROWS = N_MONTHS * len(EXPECTED_VAR_STEPS)  # 912
 EXPECTED_METRICS_ROWS = len(EXPECTED_VAR_STEPS) * len(ALL_SEASON_NAMES)  # 988
+EXPECTED_TOTAL_METRICS_ROWS = EXPECTED_METRICS_ROWS + EXPECTED_MONTHLY_OCEAN_ROWS  # 1001
+EXPECTED_TRAINABLE_PARAMS: Dict[str, int] = {
+    "ocean": 292,
+    "joint": 520,
+    "no_slp": 420,
+    "no_olr": 400,
+    "no_soi": 512,
+    "slp_only": 392,
+    "olr_only": 412,
+    "soi_only": 300,
+    "shift": 520,
+    "joint5": 520,
+    "shared5": 420,
+    "separate5": 540,
+    "swapped5": 520,
+    "uniform": 520,
+    "wind_month": 656,
+    "wind_daily": 656,
+    "wind_shuffled": 656,
+    "wind_shift": 656,
+    "salt_surface": 610,
+    "salt_depth": 610,
+    "salt_shift": 610,
+    "both": 746,
+    "both_mean": 746,
+    "both_surface": 746,
+    "both_shift": 746,
+    "raw": 0,
+    "monthly_ocean": 0,
+}
 
 EXPECTED_TOTAL_WIND_DAYS = 12480
 WIND_MAX_DAYS = 31
@@ -1131,17 +1167,33 @@ def compute_ensemble_metrics(
 def validate_metrics_csv(
     metrics_path: Path,
     expected_metrics: Mapping[Tuple[str, int, str], Dict[str, float]],
+    expected_trainable: Optional[Mapping[str, int]] = None,
 ) -> float:
-    """Validate ``scores/metrics.csv`` against independently computed metrics."""
+    """Validate 12-column, 1001-row ``scores/metrics.csv`` against recomputed metrics."""
     _require_regular_file(metrics_path, "metrics_csv")
     expected_keys = set(expected_metrics.keys())
     if len(expected_keys) != EXPECTED_METRICS_ROWS:
         raise VerificationError("Internal error: expected metrics key count mismatch")
 
-    seen_keys: Set[Tuple[str, str, str]] = set()
+    all_variants = set(ALL_25_VARIANTS) | {"raw", "monthly_ocean"}
+    trainable_map = (
+        dict(EXPECTED_TRAINABLE_PARAMS)
+        if expected_trainable is None
+        else dict(expected_trainable)
+    )
+    if set(trainable_map.keys()) != all_variants or not all(
+        _is_exact_int(v) and v >= 0 for v in trainable_map.values()
+    ):
+        raise VerificationError("Internal error: expected trainable map mismatch")
+
+    expected_monthly_keys: Set[Tuple[str, int, str]] = {
+        ("monthly_ocean", 0, season) for season in ALL_SEASON_NAMES
+    }
+    seen_raw_keys: Set[Tuple[str, str, str]] = set()
     matched_keys: Set[Tuple[str, int, str]] = set()
+    matched_monthly_ocean: Set[Tuple[str, int, str]] = set()
     valid_seasons = set(ALL_SEASON_NAMES)
-    valid_variants = set(ALL_25_VARIANTS) | {"raw"}
+    total_rows = 0
     max_score_err = 0.0
 
     with metrics_path.open("r", encoding="utf-8", newline="") as handle:
@@ -1154,40 +1206,78 @@ def validate_metrics_csv(
             raise VerificationError("metrics.csv header mismatch")
 
         for row in reader:
-            if len(row) != 8:
+            if len(row) != len(EXPECTED_METRICS_HEADER):
                 raise VerificationError("metrics.csv row has wrong column count")
-            variant, step_str, season = row[0], row[1], row[2]
+            (
+                variant,
+                step_str,
+                season,
+                n_years_str,
+                windows_str,
+                members_str,
+                trainable_str,
+                rmse_str,
+                r_str,
+                mae_str,
+                bias_str,
+                sd_ratio_str,
+            ) = row
+
+            if variant not in all_variants:
+                raise VerificationError("metrics.csv unknown variant")
             if season not in valid_seasons:
                 raise VerificationError("metrics.csv invalid season")
-            if step_str.strip() != step_str:
-                raise VerificationError("metrics.csv malformed step")
 
-            raw_key = (variant, step_str, season)
-            if raw_key in seen_keys:
-                raise VerificationError("metrics.csv duplicate key")
-            seen_keys.add(raw_key)
-
-            parsed_vals = {
-                "rmse": _parse_float_cell(row[3], "metrics.rmse"),
-                "r": _parse_float_cell(row[4], "metrics.r"),
-                "mae": _parse_float_cell(row[5], "metrics.mae"),
-                "bias": _parse_float_cell(row[6], "metrics.bias"),
-                "sd_ratio": _parse_float_cell(row[7], "metrics.sd_ratio"),
-            }
-
-            if variant == "monthly_ocean":
-                continue
-
-            if variant not in valid_variants:
-                raise VerificationError("metrics.csv unknown variant")
             step = _parse_int_cell(step_str, "metrics.step")
-            if variant == "raw":
+            if variant in ("raw", "monthly_ocean"):
                 if step != 0:
-                    raise VerificationError("metrics.csv invalid step for raw")
+                    raise VerificationError(f"metrics.csv invalid step for {variant}")
             elif step not in STEPS:
                 raise VerificationError("metrics.csv invalid step for variant")
 
+            raw_key = (variant, step_str, season)
+            if raw_key in seen_raw_keys:
+                raise VerificationError("metrics.csv duplicate key")
+            seen_raw_keys.add(raw_key)
+
+            n_years = _parse_int_cell(n_years_str, "metrics.n_years")
+            if n_years != EXPECTED_N_YEARS:
+                raise VerificationError("metrics.csv n_years mismatch")
+
+            windows = _parse_int_cell(windows_str, "metrics.windows")
+            expected_windows = EXPECTED_WINDOWS_ALL if season == "ALL" else EXPECTED_N_YEARS
+            if windows != expected_windows:
+                raise VerificationError("metrics.csv windows mismatch")
+
+            members = _parse_int_cell(members_str, "metrics.members")
+            expected_members = (
+                EXPECTED_BASE_MEMBERS
+                if variant in ("raw", "monthly_ocean")
+                else N_ENSEMBLE_MEMBERS
+            )
+            if members != expected_members:
+                raise VerificationError("metrics.csv members mismatch")
+
+            trainable = _parse_int_cell(trainable_str, "metrics.trainable")
+            if trainable != trainable_map[variant]:
+                raise VerificationError("metrics.csv trainable mismatch")
+
+            parsed_vals = {
+                "rmse": _parse_float_cell(rmse_str, "metrics.rmse"),
+                "r": _parse_float_cell(r_str, "metrics.r"),
+                "mae": _parse_float_cell(mae_str, "metrics.mae"),
+                "bias": _parse_float_cell(bias_str, "metrics.bias"),
+                "sd_ratio": _parse_float_cell(sd_ratio_str, "metrics.sd_ratio"),
+            }
+            total_rows += 1
+
             key = (variant, step, season)
+            if variant == "monthly_ocean":
+                if key in matched_monthly_ocean:
+                    raise VerificationError("metrics.csv duplicate key")
+                matched_monthly_ocean.add(key)
+                continue
+
             if key in matched_keys:
                 raise VerificationError("metrics.csv duplicate key")
             if key not in expected_metrics:
@@ -1203,6 +1293,10 @@ def validate_metrics_csv(
 
     if matched_keys != expected_keys:
         raise VerificationError("metrics.csv missing required rows")
+    if matched_monthly_ocean != expected_monthly_keys:
+        raise VerificationError("metrics.csv missing monthly_ocean rows")
+    if total_rows != EXPECTED_TOTAL_METRICS_ROWS:
+        raise VerificationError("metrics.csv row count mismatch")
     return max_score_err
 
 
@@ -1214,6 +1308,7 @@ def _verify_scores(
     phys_fields_sha: str,
     post_shas: Mapping[int, str],
     ref_code_sha: Optional[Dict[str, str]],
+    expected_trainable: Optional[Mapping[str, int]] = None,
 ) -> float:
     _require_dir(scores_dir, "scores_dir")
     metrics_path = scores_dir / "metrics.csv"
@@ -1277,7 +1372,11 @@ def _verify_scores(
     if n_checked_tasks != N_TASKS:
         raise VerificationError("Unexpected task count during scores verification")
     expected_metrics = compute_ensemble_metrics(member_preds, truth_by_ym)
-    return validate_metrics_csv(metrics_path, expected_metrics)
+    return validate_metrics_csv(
+        metrics_path,
+        expected_metrics,
+        expected_trainable=expected_trainable,
+    )
 
 
 def _configure_torch(torch_mod: Any, threads: int) -> None:
@@ -1326,6 +1425,7 @@ def verify_replay(
     n_predictions = 0
     max_replay_err = 0.0
     ref_code_sha: Optional[Dict[str, str]] = None
+    observed_trainable: Dict[str, int] = {}
 
     ocean_all = base_fields["ocean"]
     month_all = base_fields["month"]
@@ -1426,6 +1526,23 @@ def verify_replay(
                             adapter.load_state_dict(validated_adapters[variant][step], strict=True)
                             adapter.eval()
 
+                            trainable_count = sum(
+                                int(p.numel()) * (2 if p.is_complex() else 1)
+                                for p in adapter.parameters()
+                                if p.requires_grad
+                            )
+                            if trainable_count != EXPECTED_TRAINABLE_PARAMS[variant]:
+                                raise VerificationError(
+                                    f"Trainable parameter count mismatch for {variant}"
+                                )
+                            prev_trainable = observed_trainable.get(variant)
+                            if prev_trainable is None:
+                                observed_trainable[variant] = trainable_count
+                            elif prev_trainable != trainable_count:
+                                raise VerificationError(
+                                    f"Inconsistent trainable parameter count for {variant}"
+                                )
+
                             if is_physical:
                                 z_out = adapter(
                                     z_test,
@@ -1476,6 +1593,14 @@ def verify_replay(
 
     max_score_err: Optional[float] = None
     if scores_dir is not None:
+        if set(observed_trainable.keys()) == set(ALL_25_VARIANTS):
+            expected_trainable: Dict[str, int] = dict(observed_trainable)
+            expected_trainable["raw"] = 0
+            expected_trainable["monthly_ocean"] = 0
+        elif not years:
+            expected_trainable = dict(EXPECTED_TRAINABLE_PARAMS)
+        else:
+            raise VerificationError("Incomplete observed trainable parameter counts")
         max_score_err = _verify_scores(
             runs_root=runs_root,
             scores_dir=Path(scores_dir),
@@ -1484,6 +1609,7 @@ def verify_replay(
             phys_fields_sha=phys_fields_sha,
             post_shas=post_shas,
             ref_code_sha=ref_code_sha,
+            expected_trainable=expected_trainable,
         )
 
     return {
