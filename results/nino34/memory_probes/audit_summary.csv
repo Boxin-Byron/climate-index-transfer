@@ -1,0 +1,2 @@
+n_shards,n_cells_verified,n_leads_verified,n_bands_verified,max_cell_r_err,max_cell_rmse_err,max_lead_r_err,max_lead_rmse_err,max_band_r_err,max_band_rmse_err,max_grid_truth_err,max_godas_raw4_stage_err,block_years,draws,seed,exploratory,time_scale,scope_note
+4,12672,1056,288,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,3,10000,20261225,true,monthly_three_month_target,exploratory_periods_separated_godas_raw4_shared_across_pre_post_not_independent

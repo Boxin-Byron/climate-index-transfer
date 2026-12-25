@@ -4,9 +4,21 @@
 
 **迁移学习在全球气候指数预测中的应用** · Seasonal climate index prediction with transfer learning
 
-## 主线　海气联合预测 Niño3.4
+## 主线　Niño3.4 预报的长期记忆与季节差异
 
 目标是预报赤道中东太平洋未来一个季节的海表温度距平。项目先复核 [Ham 等（2019）](https://doi.org/10.1038/s41586-019-1559-7) 的 CNN，再使用 FNO 逐月提取海洋空间特征，由 Transformer 建模时间变化。研究重点是预报技巧如何随时效和季节变化，以及哪些物理信息能进一步改善预测。
+
+[长时效研究设计](docs/long-lead-design.md) · [共享架构](models/README.md) · [实验复现](docs/long-lead-run.md) · [实验索引](docs/experiments.md)
+
+| 问题 | 已完成的诊断 |
+|---|---|
+| 跨春是否是原模型独有的困难 | [同一时效与同一目标的对照](results/nino34/calendar/README.md)分别检查时间跨度与起报月份。提前 2–9 个月，原逐格 FNO 和存档 CNN 跨春的平均相关降幅分别为 0.139 和 0.133。 |
+| 长期预报是否还保留海洋热状态 | [冻结表征的线性探针](results/nino34/memory_probes/README.md)显示，2–6 个月与 19–23 个月模型的时间向量重建当期 T300 的相关分别为 0.778 与 0.482。 |
+| 季节和跨海盆相互作用有何影响 | [原版 XRO 算子核对](results/nino34/xro/README.md) · [改变动力系数与起报初值](results/nino34/seasonal_dynamics/README.md)。同一算子中切断跨组耦合会损害短期技巧，并降低长期误差。 |
+
+![原逐格 FNO 与 Ham 存档 CNN 的相关和归一化误差](results/nino34/calendar/figures/seasonality.png)
+
+## 海气联合预测与原始时效比较
 
 | 研究问题 | 对照设计 | 结果 |
 |---|---|---|
