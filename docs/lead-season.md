@@ -49,13 +49,18 @@ python -B scripts/train_grid.py --task-id 33 --out-root runs/smoke-new --smoke
 
 从仓库根目录用 `sbatch scripts/train_grid.sh runs/lead-new` 提交，按集群设置选分区。也可分组提交互斥的任务编号区间，例如每组 207 项、每组 4 个并发；保证全组使用相同代码、数据与运行目录，避免重复。以 `run.json`、三份权重和预测序列全部写完作为完成依据，缺项不能进入正式评分。保留失败运行的独立记录。
 
-待 828 项全部完成后，在计算节点执行以下命令。只发布经检查的 CSV 汇总。第二条读取第一条产生的服务器内部数组。
+待 828 项全部完成后，在计算节点依次执行以下命令。验收和气象订正读取首条命令的结果。分组汇总还要读取气象订正的内部数组。只发布经检查的 CSV 汇总。
 
 ```bash
 python -B scripts/score_grid.py --runs-root runs/lead-new --data data --ham third_party/DL_ENSO --out runs/lead-eval-new
 python -B validation/replay_grid.py --runs-root runs/lead-new --data data --scores runs/lead-eval-new
 python -B scripts/grid_aux.py --grid runs/lead-eval-new/grid.npz --out runs/lead-aux-new
+python -B scripts/season_bands.py --grid runs/lead-eval-new/grid.npz --atmosphere runs/lead-aux-new/yearly_arrays.npz --out runs/lead-bands-new
 ```
+
+分组汇总产生 `seasons.csv`（海洋各方法）、`season_pairs.csv`（两组配对及同时区间）和 `season_atmosphere.csv`（九种气象试验的描述性汇总）。每个时效组对每种方法分别报告 12 个目标季和全年平均。各组格数不同，2–23 个月总体平均直接来自 264 格，不能对四个分组均值简单平均。
+
+从已发布的汇总表复现图形可在本地安装 NumPy 和 Matplotlib 后执行 `python -B scripts/plot_grid.py`。该命令只读取汇总 CSV。
 
 质量控制检查了 1981 年 12 月至 2017 年 10 月的全部 431 个辅助月份。仅现成 OLR 指数缺 2009 年 6–11 月。所有辅助模型与基准在同一格使用共同完整样本，缺年位置不从日历中压缩。各时效的 12 窗等权统计，整体统计只含 L2–23。辅助试验与海洋主矩阵的评价年数不同，不可混比。
 
