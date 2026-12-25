@@ -34,6 +34,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_plot_grid.py' -v
           python -m unittest discover -s tests -p 'test_season_bands.py' -v
           python -m unittest discover -s tests -p 'test_physical_fields.py' -v
+          python -m unittest discover -s tests -p 'test_multimodal_score.py' -v
           python -m unittest discover -s tests -p 'test_audit_source_fields.py' -v
           python -m unittest discover -s tests -p 'test_replay_auxiliary.py' -v
       - name: Verify sequence models on synthetic fields
