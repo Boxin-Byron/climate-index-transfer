@@ -54,3 +54,4 @@ jobs:
           python -m unittest discover -s tests -p 'test_multimodal_train.py' -v
           python -m unittest discover -s tests -p 'test_replay_multimodal.py' -v
           python -m unittest discover -s tests -p 'test_seasonal_residual.py' -v
+          python -m unittest discover -s tests -p 'test_replay_seasonal_residual.py' -v
