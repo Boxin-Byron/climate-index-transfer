@@ -5,7 +5,7 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     env:
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
@@ -19,41 +19,16 @@ jobs:
           python-version: "3.12"
       - name: Verify archive and publication boundaries
         run: |
-          python -m unittest discover -s tests -v
+          python -B -m unittest discover -s tests -v
           python scripts/check_public.py
           for file in scripts/*.sh; do bash -n "$file"; done
-      - name: Check the index algorithms, winter scoring and auxiliary inputs
+      - name: Check index algorithms and archived defense numbers
         run: |
           python -m pip install numpy==2.2.6 scipy==1.15.3 netCDF4==1.7.2 matplotlib==3.10.3
           python indices/test_indices.py
           python replication/check_defense_numbers.py
-          python -m unittest discover -s tests -p 'test_djf_scores.py' -v
-          python -m unittest discover -s tests -p 'test_nino_auxiliary.py' -v
-          python -m unittest discover -s tests -p 'test_fno_winter_aux.py' -v
-          python -m unittest discover -s tests -p 'test_grid_aux.py' -v
-          python -m unittest discover -s tests -p 'test_plot_grid.py' -v
-          python -m unittest discover -s tests -p 'test_plot_multimodal.py' -v
-          python -m unittest discover -s tests -p 'test_season_bands.py' -v
-          python -m unittest discover -s tests -p 'test_physical_fields.py' -v
-          python -m unittest discover -s tests -p 'test_multimodal_score.py' -v
-          python -m unittest discover -s tests -p 'test_audit_joint_contrasts.py' -v
-          python -m unittest discover -s tests -p 'test_score_seasonal_residual.py' -v
-          python -m unittest discover -s tests -p 'test_audit_residual_pairs.py' -v
-          python -m unittest discover -s tests -p 'test_match_lead7.py' -v
-          python -m unittest discover -s tests -p 'test_audit_source_fields.py' -v
-          python -m unittest discover -s tests -p 'test_replay_auxiliary.py' -v
-      - name: Verify sequence models on synthetic fields
+      - name: Verify models and full test suite on synthetic fields
         run: |
           python -m pip install torch==2.6.0+cpu --index-url https://download.pytorch.org/whl/cpu
-          python -m unittest discover -s models -p 'test_*.py' -v
-          python -m unittest discover -s tests -p 'test_grid_train.py' -v
-          python -m unittest discover -s tests -p 'test_grid_score.py' -v
-          python -m unittest discover -s tests -p 'test_feature_fusion.py' -v
-          python -m unittest discover -s tests -p 'test_pooled_ocean.py' -v
-          python -m unittest discover -s tests -p 'test_multimodal_fields.py' -v
-          python -m unittest discover -s tests -p 'test_multimodal_model.py' -v
-          python -m unittest discover -s tests -p 'test_physical_model.py' -v
-          python -m unittest discover -s tests -p 'test_multimodal_train.py' -v
-          python -m unittest discover -s tests -p 'test_replay_multimodal.py' -v
-          python -m unittest discover -s tests -p 'test_seasonal_residual.py' -v
-          python -m unittest discover -s tests -p 'test_replay_seasonal_residual.py' -v
+          python -B -m unittest discover -s models -p 'test_*.py' -v
+          python -B -m unittest discover -s tests -v
