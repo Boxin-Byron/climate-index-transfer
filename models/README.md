@@ -1,6 +1,49 @@
 # Niño3.4 时空模型
 
-## 当前方案　跨季迁移与多源融合
+## 多时效共享的海洋网络
+
+[HorizonNet](horizon.py)把同一次起报的 22 个时效放到同一个模型中。输入为连续三个自然月的 SST 和 T300 距平。输出为未来 22 个重叠三月窗口的 Niño3.4，首个窗口从起报后第一个月开始。各时效都直接使用起报信息，预测过程中不需要把上个时效的输出再送回网络。
+
+```mermaid
+flowchart LR
+    A["3 monthly SST and T300 fields"] --> B["Global FNO"]
+    A --> C["Pacific crop and monthly changes"]
+    C --> D["Local CNN"]
+    A --> E["10 regional states and changes"]
+    E --> F["State encoder"]
+    B --> G["32 channels per month"]
+    D --> G
+    F --> G
+    H["Input calendar phase"] --> G
+    G --> I["3-token Transformer"]
+    I --> J["Shared lead decoder"]
+    E -->|"Last state and change"| J
+    K["Lead and target month"] --> J
+    J --> L["22 seasonal forecasts"]
+    E -->|"Initialization"| M["XRO trajectory"]
+    M -.-> N["Training loss"]
+    L --> N
+    O["Observed seasonal label"] --> N
+```
+
+**空间与变化。** 全球 FNO 复用两层频谱卷积和逐点旁路，每个输入月压成 32 维。局地分支截取 10°S–10°N、120°E–80°W 的 5 × 33 个格点，在原分辨率上做两次 3 × 3 卷积。海区通道读取[十个起报状态](../scripts/horizon_data.py)。这两条附加路径都在逐月距平旁拼接相邻月差，第一帧变化量置零。
+
+**时间与时效。** 各分支投影到 32 维后相加，并加入当前历月的年周期和半年周期正余弦。三帧通过同一层四头 Transformer。在每个时效，解码器接收末帧隐藏状态、16 维可学习时效嵌入、归一化时效、目标中心月的谐波相位，以及绕过全场压缩的末月十态和相邻月差。共享隐藏层有 64 个单元。训练在时间模块的输入和输出各使用 25% 随机失活。
+
+| 配置 | 可训练实数标量 | 变化 |
+|---|---:|---|
+| 旧逐格 FNO + Transformer | 75,155 / 格 | 每个时效和目标季独立一套 |
+| `blind` | 78,739 | 跨时效与季节共享，不输入历月 |
+| `shared` | 79,123 | 加入月相 |
+| `local` | 95,510 | 月相和赤道太平洋局地路径 |
+| `state` | 82,131 | 月相和十态路径 |
+| `both`、`ro`、`linear`、`xro`、`shrink` | 98,518 | 两条路径都启用，训练目标不同 |
+
+复数参数按两个实数计。最后五种配置的神经网络相同，初值按种子对齐。[物理算子](recharge.py)按训练段独立估计，参数不进入神经网络的梯度更新。在主试验中，物理轨迹只在优化目标里使用。其增量需要和相同架构、相同权重的零目标约束一起判断。
+
+[训练程序](../scripts/train_horizon.py) · [时间切分与主对比](../docs/long-lead-design.md) · [评分程序](../scripts/score_horizon.py) · [重放](../validation/replay_horizon.py) · [独立统计](../validation/audit_horizon_stats.py)
+
+## 早期跨季迁移与多源融合
 
 [跨季主干](../scripts/pooled_ocean.py)给每个月的 FNO 编码加入目标季的日历信息。每个随机种子训练一套跨季共享的模型，避免直接合并不同目标季独立训练的隐藏通道。冻结主干后，[海气联合模块](multimodal.py)用海洋向量查询气压场、卫星辐射场和站点 SOI 的特征，更新三个月各自的 32 维向量，再送入时间 Transformer。
 

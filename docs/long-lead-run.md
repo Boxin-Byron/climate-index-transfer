@@ -56,6 +56,8 @@ for i in {0..3}; do
   python scripts/probe_memory.py --data data --runs-root "$old" --out "$root/probes" --part "$i" --parts 4
 done
 python scripts/probe_memory.py --summarize --root "$root/probes" --out "$root/probe-scores"
+python validation/audit_memory_probes.py --root "$root/probes" --summaries "$root/probe-scores" \
+  --grid "$grid" --out "$root/probe-pairs"
 ~~~
 
 **SODA 迁移曲线。** 只加载预训练权重，留出 1950–1972 年作开发验证。任务 36–827 覆盖全部三个月目标。保留六个时间点的网络权重和训练、验证预测。
@@ -96,7 +98,10 @@ for i in {0..143}; do
   python scripts/member_holdout.py --data data --task-id "$i" --out-root "$root/members"
 done
 python scripts/member_holdout.py --summarize --out-root "$root/members" --out "$root/member-scores"
+python validation/replay_members.py --data data --runs-root "$root/members" --scores "$root/member-scores"
 ~~~
+
+模拟段留出的独立验证重放第 24 轮的网络状态，核对四组窗口的真值与预报。其他五个时间点只保存了训练时的预测与评价。可独立复算其指标，没有从早期权重重放。
 
 ## 4　多时效神经网络
 

@@ -2,7 +2,20 @@
 
 先按研究问题选一行，再沿该行查方法、运行入口与汇总。历史实验保留原始模块名、结果路径及计算口径，以便封存校验和旧链接继续工作。新试验的逐年预报、原始资料和训练权重均留在服务器。
 
-## 当前问题　不同物理来源怎样联合预测 Niño3.4
+## 当前问题　时效和季节如何改变预报技巧
+
+[研究设计](long-lead-design.md) · [复现顺序](long-lead-run.md) · [共享模型结构图](../models/README.md)
+
+| 问题 | 方法与输出 |
+|---|---|
+| 跨春损失和预报幅度是否相同 | [同窗季节比较与误差分解](../results/nino34/calendar/README.md) |
+| 起报海温与热量还能否从时间表示读出 | [固定表示探针](../results/nino34/memory_probes/README.md) |
+| 微调和预训练能否泛化 | [连续年代留段](../scripts/transfer_curve.py) · [未见模拟段](../scripts/member_holdout.py) |
+| 网络结构与集合规模的作用 | [同训练预算的五个对照](../scripts/lead_controls.py) · [四格扩展至 40 个成员](../scripts/size_control.py) |
+| XRO 的月度系数、初值及跨组耦合 | [原版核对和基准](../results/nino34/xro/README.md) · [干预与灵敏度](../results/nino34/seasonal_dynamics/README.md) |
+| 共享时效与软目标约束是否改进预报 | [多时效训练](../scripts/train_horizon.py) · [独立权重复核](../validation/replay_horizon.py) · [独立统计复核](../validation/audit_horizon_stats.py) |
+
+## 前期问题　不同物理来源怎样联合预测 Niño3.4
 
 **结果**　[联合模型与来源消融](../results/nino34/multimodal/README.md) · [时效和目标季矩阵](../results/nino34/grid/README.md) · [分季基准与同窗核查](../results/nino34/seasonal_residual/README.md)
 
