@@ -161,6 +161,13 @@ python validation/replay_routed.py --runs-root "$root/routed" --data data \
 
 只发布已复核的汇总表、图和实现。中间目录中的逐年预报、源文件、权重、原始字段和日志均留在计算环境。若重新训练产生不同结果，应明确新批次和代码版本。旧图只接受其对应的汇总表，不能用新输出覆盖已发布图表。
 
+使用 NumPy 与 Matplotlib 即可在仓库根目录从公开表重绘诊断图。以下命令以新的独立目录为例。
+
+~~~bash
+python scripts/plot_memory.py --input results/nino34/calendar --out runs/calendar-fig-new
+python scripts/plot_generalization.py --root results/nino34 --out runs/generalization-fig-new
+~~~
+
 ~~~bash
 python -B -m unittest discover -s models -p 'test_*.py'
 python -B -m unittest discover -s tests

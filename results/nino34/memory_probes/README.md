@@ -4,6 +4,8 @@
 
 [假设与验证切分](../../../docs/long-lead-design.md) · [探针实现](../../../scripts/probe_memory.py) · [分段结果](band_summary.csv) · [逐提前量](lead_summary.csv) · [逐格结果](cell_summary.csv)
 
+![下排为各提前量网络重建起报时两个物理量的相关](../transfer_curve/figures/generalization.png)
+
 ## 检验一　从固定表示恢复当期物理量
 
 这里评估的是**重建输入的能力**。先固定每个时效、目标季和种子的旧模型，再在中间特征上拟合独立的岭回归。T 为最后输入月的 5° 网格 Niño3.4 海表温度距平。H 为 5°S–5°N、120°E–80°W 海域的 T300 距平。Δ 表示最后一个月减第一个月，三帧输入之间相隔两个月。所有量均按海区球面交叠面积加权。

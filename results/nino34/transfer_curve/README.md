@@ -4,6 +4,10 @@
 
 [研究方案](../../../docs/long-lead-design.md) · [训练与评分](../../../scripts/transfer_curve.py) · [权重重放](../../../validation/replay_lead_controls.py)
 
+![微调轮数、逐时效验证误差与起报状态重建](figures/generalization.png)
+
+上排比较固定权重的训练与留段误差。下排对应另一项[表征诊断](../memory_probes/README.md)，测量不同提前量的网络能在多大程度上重建起报时的海表和上层海温。下排相关不代表未来预报技巧。[重绘脚本](../../../scripts/plot_generalization.py)只读取三份经核对的公开汇总表。
+
 ## 验证误差与训练误差何时分开
 
 沿用逐格 FNO + Transformer 的 CMIP5 权重。每格在 SODA 1873–1946 年的 74 个目标首年上拟合，保留 1947–1949 年间隔，在 1950–1972 年的 23 个目标首年上验证。这里缩短训练段以便观测样本外曲线，不使用 GODAS。批量同为 20，留段试验的 10 轮有 40 次参数更新，原 100 年正式微调的 10 轮有 50 次更新。
