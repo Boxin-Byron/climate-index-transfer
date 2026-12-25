@@ -1,6 +1,6 @@
 # 实验索引
 
-先按研究问题选一行，再沿该行查方法、运行入口与汇总。历史实验保留原始模块名、结果路径及计算口径，以便封存校验和旧链接继续工作。所有逐年预报、原始资料和训练权重均留在服务器。
+先按研究问题选一行，再沿该行查方法、运行入口与汇总。历史实验保留原始模块名、结果路径及计算口径，以便封存校验和旧链接继续工作。新试验的逐年预报、原始资料和训练权重均留在服务器。
 
 ## 当前问题　不同物理来源怎样联合预测 Niño3.4
 
@@ -9,6 +9,8 @@
 | 气压场、对流场和站点信息的联合表示 | [海气联合方案](multimodal.md) · [跨季海洋主干](../scripts/pooled_ocean.py) · [输入](../scripts/multimodal_fields.py) · [分支模型](../models/multimodal.py) | 同期、同一主干下比较完整模型与仅海洋适配。禁用、互换、共享分支，以及等权或错年对照解释差异 |
 | 月均值之外的日风信息、上层盐度结构 | [物理假设与资料选择](physical-sources.md) | 同时接入逐日风和盐度后，比较去掉一支、保留月均、打乱日序和仅保留近表层的结果 |
 | 时效和目标季对海洋预报的影响 | [日历与基准](lead-season.md) · [训练](../scripts/train_grid.py) · [评分](../scripts/score_grid.py) · [季节分组](../scripts/season_bands.py) · [权重重放](../validation/replay_grid.py) | 用完整的 1–23 个月、12 个起始月矩阵与原作者 CNN 比较。首行双月目标分开报告 |
+
+[完整复现顺序](multimodal-run.md) · [逐日风与盐度输入](../scripts/physical_fields.py) · [风盐分支](../models/physical.py) · [联合训练](../scripts/multimodal_train.py) · [配对评分](../scripts/multimodal_score.py) · [原始场复算](../validation/audit_source_fields.py) · [独立权重重放](../validation/replay_multimodal.py)
 
 ## 已归档的冬季对照
 
