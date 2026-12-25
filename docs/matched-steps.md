@@ -4,6 +4,8 @@
 
 本节在看到上述结果后补充，属于**后验诊断**。在新增九组统一微调开始之前固定以下检验。保留原三个主比较和四个受限微调比较，不用这个快照取代主模型。
 
+[训练实现](../scripts/train_matched_steps.py) · [评分与区间](../scripts/score_matched_steps.py) · [独立重放与复算](../validation/replay_matched_steps.py) · [运行步骤](long-lead-run.md)
+
 ## 同一预训练起点的三个阶段
 
 从[九种共享网络](long-lead-design.md)各自的三个预训练种子出发，不重新训练 CMIP5。每个网络执行相同的全参数微调，微调期间物理目标权重全程为零。分别记录下列三种状态。

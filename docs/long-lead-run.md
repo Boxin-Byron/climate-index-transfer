@@ -182,7 +182,26 @@ python validation/replay_anchored.py --runs-root "$root/anchored" --horizon "$ro
 
 核对 12 项任务的 48 个微调状态、6 个权重中点、冻结参数和四个指定的长时效差值及其区间。`full` 末步应重现主试验 `xro` 的对应预报。`godas_short` 与 `godas_full` 是同一个检验期，分别使用只拟合到 1946 和 1972 目标首年的模型。两者都保留相同的预训练起点。不得用较长训练段的结果回头评价 SODA 留段。
 
-## 8　可公开的输出
+## 8　九种预训练网络的统一微调
+
+[更新次数对照](matched-steps.md)复用第 4 节的 27 份预训练权重。训练只读相应的来源清单和预训练状态，不读取先前回报。每个任务保留早期和末步快照，使用同一随机失活与批次顺序。评分还需要第 7 节的受限微调输出。
+
+~~~bash
+for net in blind shared local state both ro xro shrink linear; do
+  for seed in 42 43 44; do
+    python scripts/train_matched_steps.py --horizon "$root/horizon" --variant "$net" \
+      --seed "$seed" --out-root "$root/matched" --data data
+  done
+done
+python scripts/score_matched_steps.py --runs-root "$root/matched" --horizon "$root/horizon" \
+  --anchored "$root/anchored" --grid "$grid" --out "$root/matched-scores"
+python validation/replay_matched_steps.py --runs-root "$root/matched" --horizon "$root/horizon" \
+  --anchored "$root/anchored" --grid "$grid" --data data --scores "$root/matched-scores"
+~~~
+
+独立重放需覆盖 108 份微调状态。在两个检验时期，`xro` 的两个快照均应重现第 7 节 `labels`。不含物理预训练约束的五个配置的微调末步应与第 4 节一致。按资料和比较族分别核算 112 项配对及其区间。
+
+## 9　可公开的输出
 
 只发布已复核的汇总表、图和实现。中间目录中的逐年预报、源文件、权重、原始字段和日志均留在计算环境。若重新训练产生不同结果，应明确新批次和代码版本。旧图只接受其对应的汇总表，不能用新输出覆盖已发布图表。
 
