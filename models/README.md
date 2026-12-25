@@ -43,6 +43,14 @@ flowchart LR
 
 [训练程序](../scripts/train_horizon.py) · [时间切分与主对比](../docs/long-lead-design.md) · [评分程序](../scripts/score_horizon.py) · [重放](../validation/replay_horizon.py) · [独立统计](../validation/audit_horizon_stats.py)
 
+### 补充试验　预报时按提前量混合
+
+针对[切断连接的效果随时效变号](../results/nino34/seasonal_dynamics/README.md)这一现象，另建[四路门控模型](routed_forecast.py)。同一预训练权重可给出神经预报。完整的十态振子和切断部分连接的十态振子提供两条物理轨迹。第四路为零距平，允许随时效减小预报振幅。
+
+门控网络接收 13 个输入，包括时效、起报和目标中心月各自的年与半年正余弦相位，以及 T、H、ΔT、ΔH。两层全连接网络有 12 个隐藏单元，经过 SiLU 和 softmax 后，为每个起报和时效生成四个非负系数，系数之和为 1。它额外使用 220 个参数。各路共享起报信息，系数大小无法识别各路的独立贡献。
+
+[微调](../scripts/train_routed.py)时，按连续起报月分十块交叉拟合两条物理轨迹，避免在物理方程估计时使用该块的初值和预测期。检验时，物理轨迹由对应的 SODA 训练段估计的算子产生。这里的物理预报是混合输入，主试验中的物理预报仅是训练期软目标。
+
 ## 早期跨季迁移与多源融合
 
 [跨季主干](../scripts/pooled_ocean.py)给每个月的 FNO 编码加入目标季的日历信息。每个随机种子训练一套跨季共享的模型，避免直接合并不同目标季独立训练的隐藏通道。冻结主干后，[海气联合模块](multimodal.py)用海洋向量查询气压场、卫星辐射场和站点 SOI 的特征，更新三个月各自的 32 维向量，再送入时间 Transformer。

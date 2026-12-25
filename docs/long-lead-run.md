@@ -137,3 +137,16 @@ for i in {0..159}; do
 done
 python scripts/size_control.py --summarize --data data --grid "$grid" --out-root "$root/size" --out "$root/size-scores"
 ~~~
+
+## 6　探索性门控微调
+
+每个分支只需对应种子的 `both` 预训练权重及通过检查的运行清单。无门控对照 `plain` 重现这套模型的两次微调。其余六组联合更新主干和门控层。对每个种子，在同一硬件和 PyTorch 环境下运行，便于和无门控模型数值核对。
+
+~~~bash
+for seed in 42 43 44; do
+  for net in plain dual static calendar full_only cut_only shrink; do
+    python scripts/train_routed.py --horizon "$root/horizon" --variant "$net" \
+      --seed "$seed" --out-root "$root/routed" --data data
+  done
+done
+~~~
