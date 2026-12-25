@@ -2,7 +2,6 @@
 
 import csv
 import json
-import math
 from pathlib import Path
 import sys
 import tempfile
@@ -29,8 +28,19 @@ def make_truth(rng):
     return [float(v) for v in 1.2 * np.sin(np.arange(N) * 0.9) + 0.3 * rng.randn(N)]
 
 
+# Literal names of load_atmospheric_features' return keys (not taken from fwa).
+ATM_LITERAL_KEYS = (
+    "soi_mam",
+    "slp_grad_mam",
+    "olr_w_mam",
+    "olr_c_mam",
+    "olr_e_mam",
+    "olr_idx_mam",
+)
+
+
 def make_atm(rng):
-    return {k: [float(v) for v in rng.randn(N)] for k in fwa.ATM_KEYS}
+    return {k: [float(v) for v in rng.randn(N)] for k in ATM_LITERAL_KEYS}
 
 
 def make_seed_preds(truth, rng, offsets=(0.0, 0.0, 0.0)):
@@ -119,6 +129,14 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fwa.select_fno_transformer_post(sealed)
 
+    def test_seed_set_consistency_checked(self):
+        sealed = make_sealed(self.truth, self.seed_preds)
+        self.assertEqual(tuple(aux.SEEDS), tuple(fwa.score_djf.SEEDS))
+        self.assertEqual(tuple(aux.SEEDS), (42, 43, 44))
+        with mock.patch.object(fwa.score_djf, "SEEDS", (42, 43, 45)):
+            with self.assertRaisesRegex(ValueError, "Seed sets"):
+                fwa.select_fno_transformer_post(sealed)
+
     def test_registry_has_nine_experiments(self):
         names = [n for n, _, _ in fwa.EXPERIMENTS]
         self.assertEqual(len(names), 9)
@@ -195,6 +213,10 @@ class NumericTests(unittest.TestCase):
         # Raw mode is the unmodified year-Y forecast.
         self.assertAlmostEqual(float(base["B0_raw"][eidx]), ocean[idx])
 
+    def test_atm_keys_match_loader_keys(self):
+        self.assertEqual(set(fwa.ATM_KEYS), set(ATM_LITERAL_KEYS))
+        self.assertEqual(set(self.atm), set(fwa.ATM_KEYS))
+
     def test_loo_matches_brute_force(self):
         e1 = self.rng.randn(18)
         e0 = self.rng.randn(18)
@@ -245,8 +267,13 @@ class NumericTests(unittest.TestCase):
             audit.write_text("source,sha256\n", encoding="utf-8")
             out = root / "out"
             with mock.patch.object(
-                fwa.score_djf, "load_factorial_runs", return_value=sealed
-            ), mock.patch.object(aux, "load_atmospheric_features", side_effect=fake_load):
+                fwa.score_djf,
+                "load_factorial_runs",
+                autospec=True,
+                side_effect=lambda runs_root: sealed,
+            ), mock.patch.object(
+                aux, "load_atmospheric_features", autospec=True, side_effect=fake_load
+            ):
                 fwa.run_pipeline(root / "runs", out, root / "d", audit, n_boot=40)
                 self.assertEqual(calls, [tuple(aux.FULL_YEARS)])
                 self.assertEqual(
@@ -257,6 +284,15 @@ class NumericTests(unittest.TestCase):
                     rows = list(csv.reader(fh))
                 self.assertEqual(tuple(rows[0]), fwa.METRICS_HEADER)
                 self.assertEqual(len(rows), 1 + 36)
+                # Numeric check: CSV main raw RMSE == RMSE of the 3-seed mean series
+                # (other models are poisoned to 99 in the sealed dict).
+                mean = [sum(seeds[s][i] for s in fwa.SEEDS) / 3.0 for i in range(N)]
+                k = aux.FULL_YEARS.index(aux.EVAL_FIRST_YEAR)
+                diff = np.asarray(mean[k:]) - np.asarray(self.truth[k:])
+                want = float(np.sqrt(np.mean(diff ** 2)))
+                hit = [r for r in rows[1:] if r[0] == fwa.MAIN_MEMBER and r[3] == "B0_raw"]
+                self.assertEqual(len(hit), 1)
+                self.assertAlmostEqual(float(hit[0][8]), want, places=7)
                 with (out / "paired.csv").open(encoding="utf-8") as fh:
                     self.assertEqual(tuple(next(csv.reader(fh))), fwa.PAIRED_HEADER)
                 meta_text = (out / "run_meta.json").read_text(encoding="utf-8")
@@ -268,19 +304,23 @@ class NumericTests(unittest.TestCase):
                     self.assertNotIn(secret, meta_text)
                 # Non-empty output dir is refused, and nothing is loaded first.
                 with mock.patch.object(
-                    fwa.score_djf, "load_factorial_runs", side_effect=AssertionError
+                    fwa.score_djf,
+                    "load_factorial_runs",
+                    side_effect=AssertionError,
                 ):
                     with self.assertRaises(FileExistsError):
                         fwa.run_pipeline(root / "runs", out, root / "d", audit, n_boot=40)
 
     def test_bad_features_rejected(self):
-        bad = dict(self.atm)
-        bad["olr_c_mam"] = bad["olr_c_mam"][:-1]
-        with self.assertRaises(ValueError):
-            fwa.check_atm_features(bad)
-        del bad["soi_mam"]
-        with self.assertRaises(ValueError):
-            fwa.check_atm_features(bad)
+        short = {k: list(v) for k, v in self.atm.items()}
+        short["olr_c_mam"] = short["olr_c_mam"][:-1]
+        with self.assertRaisesRegex(ValueError, "olr_c_mam"):
+            fwa.check_atm_features(short)
+        missing = {k: list(v) for k, v in self.atm.items() if k != "soi_mam"}
+        self.assertEqual(len(missing), 5)
+        with self.assertRaisesRegex(ValueError, "soi_mam"):
+            fwa.check_atm_features(missing)
+        fwa.check_atm_features(self.atm)  # complete dict passes
 
 
 if __name__ == "__main__":

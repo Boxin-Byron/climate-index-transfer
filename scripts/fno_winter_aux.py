@@ -133,6 +133,8 @@ def select_fno_transformer_post(
     """
     if tuple(score_djf.YEARS) != tuple(aux.FULL_YEARS):
         raise ValueError("score_djf.YEARS does not match nino_auxiliary.FULL_YEARS")
+    if not (tuple(aux.SEEDS) == tuple(score_djf.SEEDS) == tuple(SEEDS) == (42, 43, 44)):
+        raise ValueError("Seed sets of nino_auxiliary/score_djf are not (42, 43, 44)")
     n = aux.N_FULL_YEARS
     try:
         by_seed = sealed["predictions"][(SPATIAL, TEMPORAL)][STAGE]
