@@ -157,7 +157,26 @@ python validation/replay_routed.py --runs-root "$root/routed" --data data \
 
 重放时独立构造 SODA 两个训练段内的交叉拟合转移及十个连续块，比较原始训练与独立实现的两条物理轨迹。核对全部 21 个任务的两套权重、两套预报和各路混合系数。评分时用同一个三年块索引同时重抽全部模型，避免把共享年份的网络表现当作独立样本。
 
-## 7　可公开的输出
+## 7　探索性迁移诊断
+
+完整的 [XRO 约束预训练](transfer-drift.md)以及预报清单是本节的输入。下列命令不重新训练 CMIP5。每个分支在两套 SODA 训练区间上分别微调，保存早期和末步权重后，统一开始评估。
+
+~~~bash
+for seed in 42 43 44; do
+  for mode in full labels readout adapter; do
+    python scripts/train_anchored.py --horizon "$root/horizon" --mode "$mode" \
+      --seed "$seed" --out-root "$root/anchored" --data data
+  done
+done
+python scripts/score_anchored.py --runs-root "$root/anchored" --horizon "$root/horizon" \
+  --grid "$grid" --out "$root/anchored-scores"
+python validation/replay_anchored.py --runs-root "$root/anchored" --horizon "$root/horizon" \
+  --data data --grid "$grid" --scores "$root/anchored-scores" --out "$root/anchored-audit"
+~~~
+
+核对 12 项任务的 48 个微调状态、6 个权重中点、冻结参数和四个指定的长时效差值及其区间。`full` 末步应重现主试验 `xro` 的对应预报。`godas_short` 与 `godas_full` 是同一个检验期，分别使用只拟合到 1946 和 1972 目标首年的模型。两者都保留相同的预训练起点。不得用较长训练段的结果回头评价 SODA 留段。
+
+## 8　可公开的输出
 
 只发布已复核的汇总表、图和实现。中间目录中的逐年预报、源文件、权重、原始字段和日志均留在计算环境。若重新训练产生不同结果，应明确新批次和代码版本。旧图只接受其对应的汇总表，不能用新输出覆盖已发布图表。
 
