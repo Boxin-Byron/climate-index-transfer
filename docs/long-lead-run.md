@@ -87,6 +87,8 @@ done
 python scripts/score_lead_controls.py --grid "$grid" --runs-root "$root/controls" --out "$root/control-scores"
 python validation/replay_lead_controls.py --kind controls --data data \
   --runs-root "$root/controls" --out "$root/control-audit"
+python validation/audit_budget_stats.py --kind controls --runs-root "$root/controls" \
+  --grid "$grid" --scores "$root/control-scores"
 ~~~
 
 两种重放均支持 --part 和 --parts。分片时每个作业各用不同的 --out，完成后检查分片编号、总数和状态。核验目标为 792 × 6 份迁移曲线权重和 1,260 × 2 份架构对照权重。
@@ -136,7 +138,11 @@ for i in {0..159}; do
   python scripts/size_control.py --data data --task-id "$i" --out-root "$root/size"
 done
 python scripts/size_control.py --summarize --data data --grid "$grid" --out-root "$root/size" --out "$root/size-scores"
+python validation/audit_budget_stats.py --kind size --runs-root "$root/size" \
+  --grid "$grid" --scores "$root/size-scores"
 ~~~
+
+[独立统计复算](../validation/audit_budget_stats.py)直接重抽逐年预报并在每次抽样后中心化。架构比较检查 99 行配对和 45 行 SODA 预训练变化。集合规模检验检查 20 行配对和 10 行组合分布。两者都核对选定的范围、随机块索引及区间。
 
 ## 6　探索性门控微调
 
@@ -186,6 +192,7 @@ python validation/replay_anchored.py --runs-root "$root/anchored" --horizon "$ro
 python scripts/plot_memory.py --input results/nino34/calendar --out runs/calendar-fig-new
 python scripts/plot_generalization.py --root results/nino34 --out runs/generalization-fig-new
 python scripts/plot_season_interaction.py --input results/nino34/season_interaction/season_profiles.csv --out runs/season-fig-new
+python scripts/plot_transfer_steps.py --input results/nino34/anchored/bands.csv --out runs/transfer-fig-new
 ~~~
 
 ~~~bash
