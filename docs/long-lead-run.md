@@ -1,0 +1,134 @@
+# 长时效实验的复现顺序
+
+[假设与评价规则](long-lead-design.md) · [数据与年份](data.md) · [旧模型和 40 成员 CNN](lead-season.md)
+
+下面以单进程循环说明精确的任务集合，方便按本地调度系统拆分。完整训练量较大。服务器上按作业数组分配互斥的任务编号，每项在单核 Slurm 计算节点运行。不要在登录节点运行整组循环。使用独立输出目录，失败的批次留档，后续评分只读取同一版本且完成的运行。
+
+## 1　输入与环境
+
+从仓库根目录执行。先按[运行环境](running.md)完成数据核验和旧矩阵回报。需要 CMIP5、SODA、GODAS 三套原始输入及标签。十个状态变量均从同一套海温场派生，不需要重新下载气压、风或卫星资料。原版 XRO 核验还使用了 xarray 0.20.1 和 pandas 1.4.2。服务器训练环境为 Python 3.9、NumPy 1.21.5、SciPy 1.7.3、PyTorch 2.6.0 CPU。后续脚本和原始输出只在服务器上运行或生成。公开汇总的图表可以在本地重绘。
+
+~~~bash
+set -euo pipefail
+source .venv/bin/activate
+umask 077
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+sha256sum -c data/verified.sha256
+old=runs/lead-v1
+grid=runs/lead-scores-v1/grid.npz
+root=runs/long-lead-new
+mkdir "$root"
+~~~
+
+将 old 和 grid 指向[旧矩阵训练及评分](lead-season.md)的运行目录和评分数组。后续代码块共用这三个变量。若分作业执行，在每个作业中重新设定变量与环境，仅在首次创建根目录。独立验证器检查脚本及权重摘要，运行期间不要替换训练源文件。
+
+## 2　振子与独立参考实现
+
+数值实现见 [models/recharge.py](../models/recharge.py)。核验使用[原始仓库的固定修订](https://github.com/senclimate/XRO/blob/d994524918aba576287f9779625228b4413e0268/code/XRO.py)和[作者归档](https://doi.org/10.5281/zenodo.10681114)。外部源码不打包在本仓库。以下是服务器端首次获取该文件的直连命令。只在校验通过后执行。气候资料的直连规则见[数据文档](data.md)。
+
+~~~bash
+mkdir -p data/external
+ref=data/external/XRO-d994524.py
+if [ ! -e "$ref" ]; then
+  tmp=$(mktemp "$root/xro.XXXXXXXX")
+  curl -q --noproxy '*' --proxy '' --proto '=https' --proto-redir '=https' \
+    -fsSL -H 'Accept: application/vnd.github.raw+json' \
+    'https://api.github.com/repos/senclimate/XRO/git/blobs/e34431af0d1abf333fe8e867af49afc8c6fae00e' \
+    -o "$tmp"
+  test "$(git hash-object "$tmp")" = e34431af0d1abf333fe8e867af49afc8c6fae00e
+  ln "$tmp" "$ref"
+fi
+printf '%s  %s\n' d0fac3afa3ae8a1a18e246df9dacf965670bff480dd74338baae4ac20dd631fa "$ref" | sha256sum -c -
+python validation/audit_recharge.py --data data --official "$ref" --out "$root/physics"
+python scripts/seasonal_dynamics.py --data data --reference "$root/physics" --out "$root/phase"
+~~~
+
+核验包括原版与本项目的系数、零噪声轨迹和季均值。物理回报目录还保留两份按年数组，供相位试验与门控预报验证。不要上传这两份数组。
+
+## 3　为什么原模型在长时效退化
+
+**季节与表征。** 首条命令比较在相同时效下预报是否跨春，检验振幅、相关及均方误差分解。特征探针分四片。分片编号从 0 开始，必须使用同一个分片总数。
+
+~~~bash
+python scripts/diagnose_calendar.py --grid "$grid" --runs-root "$old" --out "$root/calendar"
+for i in {0..3}; do
+  python scripts/probe_memory.py --data data --runs-root "$old" --out "$root/probes" --part "$i" --parts 4
+done
+python scripts/probe_memory.py --summarize --root "$root/probes" --out "$root/probe-scores"
+~~~
+
+**SODA 迁移曲线。** 只加载预训练权重，留出 1950–1972 年作开发验证。任务 36–827 覆盖全部三个月目标。保留六个时间点的网络权重和训练、验证预测。
+
+~~~bash
+for i in {36..827}; do
+  python scripts/transfer_curve.py --task-id "$i" --data data --runs-root "$old" --out-root "$root/transfer"
+done
+python scripts/transfer_curve.py --summarize --data data --runs-root "$old" \
+  --out-root "$root/transfer" --out "$root/transfer-scores"
+python validation/replay_lead_controls.py --kind transfer --data data \
+  --runs-root "$root/transfer" --out "$root/transfer-audit"
+~~~
+
+**同预算架构比较。** 原 23 × 12 的矩阵无需重训。仅对七个时效按同一训练方案重新训练五种结构，每种 252 项。一个时效的 36 项中，种子变化最快，其次为目标首月。
+
+~~~bash
+for lead in 3 7 12 15 18 21 23; do
+  for offset in {0..35}; do
+    task=$(( (lead - 1) * 36 + offset ))
+    for net in fno_tf drop_tf early_fno cnn_tf ham30; do
+      python scripts/lead_controls.py --task-id "$task" --data data \
+        --variant "$net" --out-root "$root/controls"
+    done
+  done
+done
+python scripts/score_lead_controls.py --grid "$grid" --runs-root "$root/controls" --out "$root/control-scores"
+python validation/replay_lead_controls.py --kind controls --data data \
+  --runs-root "$root/controls" --out "$root/control-audit"
+~~~
+
+两种重放均支持 --part 和 --parts。分片时每个作业各用不同的 --out，完成后检查分片编号、总数和状态。核验目标为 792 × 6 份迁移曲线权重和 1,260 × 2 份架构对照权重。
+
+**预训练的时段外与成员外检验。** 仅使用 CMIP5。前 48 个任务为原 FNO，中间 48 个为随机失活版，后 48 个为同预算 C30H30。每组按时效、季节和种子编号。
+
+~~~bash
+for i in {0..143}; do
+  python scripts/member_holdout.py --data data --task-id "$i" --out-root "$root/members"
+done
+python scripts/member_holdout.py --summarize --out-root "$root/members" --out "$root/member-scores"
+~~~
+
+## 4　多时效神经网络
+
+先检查 XRO 训练链路。调试模式只运行一轮，缩小 CMIP5 子集，使用完整的相应 SODA 拟合段，不读取 GODAS。调试输出在单独的 smoke 子目录内，不能用于正式评分。
+
+~~~bash
+python scripts/train_horizon.py --data data --variant xro --seed 42 --out-root "$root/test" --smoke
+for net in blind shared local state both ro xro shrink linear; do
+  for seed in 42 43 44; do
+    python scripts/train_horizon.py --data data --variant "$net" --seed "$seed" --out-root "$root/horizon"
+  done
+done
+python scripts/score_horizon.py --grid "$grid" --runs-root "$root/horizon" --out "$root/horizon-scores"
+python validation/replay_horizon.py --runs-root "$root/horizon" --data data --out "$root/horizon-replay"
+python validation/audit_horizon_stats.py --runs-root "$root/horizon" --grid "$grid" --scores "$root/horizon-scores"
+~~~
+
+每个配置保留预训练、开发微调、全段微调三份权重和两套预报。两次微调从同一预训练状态独立开始。评分程序检查 27 份清单，独立重放程序从原始场反推起报窗口，独立统计程序从逐年数组复算分数、配对区间与同时区间。主检验提前 13–23 个月，不在 GODAS 上挑选网络、种子或训练轮次。
+
+## 5　季节对比与集合规模
+
+逐季对比可在训练前省略 --horizon 参数，只对旧预报做一次独立诊断。正式合并的表格仍需三个 XRO 约束成员全部完成。
+
+~~~bash
+python scripts/season_interaction.py --grid "$grid" --horizon "$root/horizon" --out "$root/interaction"
+~~~
+
+集合规模试验的任务编号按种子优先分组。每个种子对应的四格依次为提前 15 个月的 AMJ 和 DJF、提前 21 个月的 AMJ 和 DJF。每项一次预训练，在第 8 和 24 轮分别保存起点并微调。评分程序重放两个微调终点的权重，检查原三种子与旧矩阵的差异，并枚举所有三个成员的组合。
+
+~~~bash
+for i in {0..159}; do
+  python scripts/size_control.py --data data --task-id "$i" --out-root "$root/size"
+done
+python scripts/size_control.py --summarize --data data --grid "$grid" --out-root "$root/size" --out "$root/size-scores"
+~~~

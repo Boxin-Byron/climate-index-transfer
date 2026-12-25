@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+已完成[固定特征重建](results/nino34/memory_probes/README.md)与[十态振子原版核验](results/nino34/xro/README.md)。核对 23 套算子，原版与独立实现的确定性轨迹最大绝对差低于 10⁻¹³ ℃。[振子的季节干预](results/nino34/seasonal_dynamics/README.md)显示，去掉跨组线性连接对 2–6 与 13–23 个月的方向相反。据此增加门控融合探索，保留原来三个主比较。运行步骤见[复现说明](docs/long-lead-run.md)。
+
 [长时效与季节诊断](results/nino34/calendar/README.md)先核对 792 份三个月目标的训练记录，再比较同一时效下的跨春与未跨春回报。二者的相关差在 FNO 和 Ham 存档中分别为 −0.139 和 −0.133。13–18 个月和 19–23 个月的差距构成不同。针对训练期泛化和表征的检验采用[长时效方案](docs/long-lead-design.md)。
 
 当前主试验采用[分来源编码的海气联合架构](docs/multimodal.md)。在气压、卫星与站点分支的基础上，完整扩展引入[逐日纬向风和上层盐差](docs/physical-sources.md)。先检验两项预设的全年平均差值，再报告来源消融和季节差异。[实验索引](docs/experiments.md)区分当前问题、历史对照和中期复现。
