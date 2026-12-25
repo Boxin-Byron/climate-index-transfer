@@ -6,7 +6,11 @@
 
 新增的两类资料全部在服务器直连获取，70 个年度文件已通过摘要检查。[独立复算](validation/audit_source_fields.py)核对了 408 个目标窗口、12,480 天的风场和 410 个月的盐度资料。早期和后期的盐度分析权重有差异，已保留[资料质量汇总](results/nino34/multimodal/qc.csv)。
 
-[联合模型的 25 组比较](results/nino34/multimodal/README.md)已完成。独立重放了 12,150 份状态并核对全部 1,170 行配对表。两项事先指定的全年增量均未显示稳定误差下降。分季与跨季海洋基准在相同 18 个冬季存在较大差异，现另做[分季起点敏感性检查](docs/seasonal-residual.md)。
+[联合模型的 25 组比较](results/nino34/multimodal/README.md)已完成。独立重放了 12,150 份状态并核对全部 1,170 行配对表。两项事先指定的全年增量均未显示稳定误差下降。
+
+[分季起点敏感性检查](results/nino34/seasonal_residual/README.md)重新训练了 5 组配置。全部 2,430 份状态、31,104 行预测及配对差值已复算。冬季气压与卫星的增量方向改变，全年结论未变。另在共同可用的 208 个窗口重算了 17 种预报，未混用 17 年和 18 年的原始分数。
+
+[1–23 个月与 12 个目标季矩阵](results/nino34/grid/README.md)完成 828 个任务，独立重放全部 2,484 份权重。同窗海洋模型在短时效有局部优势，全年平均 r 首次低于 0.5 的提前量为 12 个月，Ham 等存档为 18 个月。[逐时效岭订正](results/nino34/grid_atmosphere/README.md)的 43,056 个输出均已用增广最小二乘复算。
 
 已完成 [FNO + Transformer 单架构的气压与卫星资料增量试验](results/nino34/fno_winter/README.md)。双气压组合的 RMSE 点估计在 18 个冬季中降低 6.7%，不确定性仍大。跨季研究以[分时效协议](docs/lead-season.md)为准，保留未订正海洋预测为主对照。
 

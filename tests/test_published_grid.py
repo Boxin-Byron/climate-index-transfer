@@ -119,6 +119,35 @@ class PublishedGrid(unittest.TestCase):
         winter = [float(self.ocean[str(k), "12", "post"]["r"]) for k in range(12, 17)]
         self.assertEqual([r >= 0.5 for r in winter], [True, False, False, True, True])
 
+    def test_mse_decomposition_and_seasonal_contrasts(self):
+        parts = {}
+        for lead, month in product(map(str, LEADS), map(str, MONTHS)):
+            zero = self.ocean[lead, month, "zero"]
+            variance = float(zero["rmse"]) ** 2 - float(zero["bias"]) ** 2
+            self.assertGreater(variance, 0.0)
+            for method in METHODS:
+                row = self.ocean[lead, month, method]
+                corr = float(row["r"])
+                terms = (
+                    float(row["bias"]) ** 2,
+                    variance * (float(row["sd_ratio"]) - corr) ** 2,
+                    variance * (1 - corr**2),
+                )
+                self.assertAlmostEqual(sum(terms), float(row["rmse"]) ** 2, delta=1e-10)
+                parts[lead, month, method] = terms
+        # Rows in the report are means of MSE differences, not squared mean RMSEs.
+        for months, expected in (
+            ([12], (0.01147, -0.09731, -0.06042)),
+            ([4], (0.01568, 0.09369, 0.06621)),
+            (MONTHS, (0.00675, -0.04939, 0.05121)),
+        ):
+            for i, value in enumerate(expected):
+                delta = fmean(
+                    parts["7", str(month), "post"][i] - parts["7", str(month), "ham"][i]
+                    for month in months
+                )
+                self.assertAlmostEqual(delta, value, delta=5.1e-6)
+
     def test_predictor_sample_sizes_follow_the_missing_months(self):
         groups = read("grid_bands/season_atmosphere.csv", "band season experiment", 585)
         leads = read("grid_atmosphere/leads.csv", "lead experiment", 216)

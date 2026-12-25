@@ -1,5 +1,7 @@
 # Niño3.4 分时效、分季节回报协议
 
+[海洋矩阵结果](../results/nino34/grid/README.md) · [逐时效气象订正](../results/nino34/grid_atmosphere/README.md) · [与联合模型的同窗复核](../results/nino34/seasonal_residual/README.md)
+
 ## 科学顺序
 
 **先验证冬季单架构，再运行全矩阵。** 冻结 FNO + Transformer 及其微调后权重。第一阶段 4–6 月预测冬季，三种子等权、单种子分列，仅复用上一轮通过重放的同一架构。只在三个种子的预测上追加大气与卫星观测，不混入其他架构。严禁按结果挑选信息源。

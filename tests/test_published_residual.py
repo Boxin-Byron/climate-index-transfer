@@ -19,6 +19,32 @@ def load(folder, name, keys, n):
 
 
 class PublishedResiduals(unittest.TestCase):
+    def test_common_calendar_connects_the_three_score_tables(self):
+        rows = load("seasonal_residual", "matched", "method season", 221)
+        comparisons = load("seasonal_residual", "matched_pairs", "a b season", 18)
+        atm = load("grid_atmosphere", "leads", "lead experiment", 216)
+        methods = {key[0] for key in rows}
+        self.assertEqual(len(methods), 17)
+        for method in methods:
+            self.assertEqual(rows[method, "ALL"]["valid_windows"], "208")
+            for k, season in enumerate(SEASONS):
+                n = int(rows[method, season]["valid_windows"])
+                self.assertEqual(n, 17 if k < 8 else 18)
+            avg = fmean(float(rows[method, season]["rmse"]) for season in SEASONS)
+            self.assertAlmostEqual(avg, float(rows[method, "ALL"]["rmse"]), delta=1e-10)
+            if method.startswith("B"):
+                self.assertAlmostEqual(avg, float(atm["7", method]["rmse"]), delta=1e-8)
+        for season in SEASONS + ["ALL"]:
+            for key in ("r", "rmse", "mae", "bias"):
+                self.assertAlmostEqual(
+                    float(rows["residual_raw", season][key]),
+                    float(rows["B0_raw", season][key]),
+                    delta=1e-7,
+                )
+        for (a, b, season), row in comparisons.items():
+            diff = float(rows[a, season]["rmse"]) - float(rows[b, season]["rmse"])
+            self.assertAlmostEqual(diff, float(row["delta_rmse"]), delta=1e-10)
+
     def test_same_starting_forecasts_and_comparisons(self):
         old = load("multimodal", "metrics", "variant step season", 1001)
         metrics = load("seasonal_residual", "metrics", "variant step season", 208)

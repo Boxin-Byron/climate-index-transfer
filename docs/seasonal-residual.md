@@ -47,3 +47,13 @@ python -B validation/audit_residual_pairs.py \
 ```
 
 分季参考文件包含拟合期与检验期，按月、按种子验摘要。重放每个检查点，核对 162 项任务、2,430 份网络状态、31,104 行预测和 208 行汇总指标。交互表的两套差值必须使用同一批重采样年份逐次相减，不能用两个区间的端点相减。
+
+## 事后可比性核查
+
+三类预测均完成后，用原气象订正的日历掩膜重新评分，不再训练。该检查只用于解释[两种有效样本量](../results/nino34/seasonal_residual/README.md)，不替代原定的全部年份结果。仅比较提前 7 个月的各季预报。18 个年度索引在重抽样时保留缺测位置，沿用订正方案的随机种子 20260417 和三年循环块。
+
+```bash
+python -B validation/match_lead7.py \
+  --atmosphere runs/lead-aux-v1/yearly_arrays.npz \
+  --pooled-runs runs/mm-v1 --residual-runs runs/residual-v1 --out runs/match-v1
+```

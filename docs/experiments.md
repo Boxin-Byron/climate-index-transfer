@@ -4,6 +4,8 @@
 
 ## 当前问题　不同物理来源怎样联合预测 Niño3.4
 
+**结果**　[联合模型与来源消融](../results/nino34/multimodal/README.md) · [时效和目标季矩阵](../results/nino34/grid/README.md) · [分季基准与同窗核查](../results/nino34/seasonal_residual/README.md)
+
 | 问题 | 设计与入口 | 判断依据 |
 |---|---|---|
 | 气压场、对流场和站点信息的联合表示 | [海气联合方案](multimodal.md) · [跨季海洋主干](../scripts/pooled_ocean.py) · [输入](../scripts/multimodal_fields.py) · [分支模型](../models/multimodal.py) | 同期、同一主干下比较完整模型与仅海洋适配。禁用、互换、共享分支，以及等权或错年对照解释差异 |
@@ -20,7 +22,7 @@
 | 早期跨架构集成的气象订正 | [提取与回归](../scripts/nino_auxiliary.py) · [来源核对](../scripts/check_nino_sources.py) | [16 项滚动比较](../results/nino34/atmosphere/) | 两种海洋基准，不等同于单独的 FNO + Transformer |
 | 单架构的标量订正 | [回归方案](../scripts/fno_winter_aux.py) | [18 冬季结果](../results/nino34/fno_winter/README.md) | 用 3 个月气象区域均值修正一个输出值，不能据此筛除整幅气象场 |
 | 单架构的逐月特征缩放 | [预设方案](feature-fusion.md) · [实现](../scripts/fno_feature_fusion.py) | [六种调制对照](../results/nino34/fno_fusion/README.md) | 每月只有一个缩放因子。与标量订正复用同样 18 年，不能视为第二批独立证据 |
-| 跨时效的标量订正 | [滚动订正](../scripts/grid_aux.py) · [独立重算](../validation/replay_auxiliary.py) | [逐格样本口径](lead-season.md) | 17 或 18 个有效年份，缺测按共同样本处理，和新联合模型的输入、训练折不同 |
+| 跨时效的标量订正 | [滚动订正](../scripts/grid_aux.py) · [独立重算](../validation/replay_auxiliary.py) | [逐格与逐时效汇总](../results/nino34/grid_atmosphere/README.md) | 17 或 18 个有效年份，缺测按共同样本处理，和新联合模型的输入、训练折不同 |
 
 ## 中期复现和方法探索
 
