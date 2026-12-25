@@ -246,11 +246,10 @@ def check_synthetic_inputs(ocean_dir, atm_dir, winter_dir):
 # ------------------------------------------------------------------ loaders ---
 
 def load_ocean_leads(path):
-    """score_grid leads.csv -> {method: {"r": [23], "rmse": [23]}} for METHOD_ORDER.
+    """Read the lead curves and the zero-anomaly RMSE reference.
 
     Index 0 is lead 1.  Blank r becomes NaN (documented undefined correlation);
-    blank RMSE is an error.  Other methods (scratch, zero) are only checked for
-    duplicates and numeric validity.
+    blank RMSE is an error. The zero-anomaly forecast has undefined correlation.
     """
     name = Path(path).name
     rows = read_csv_rows(path, ("lead", "method", "target_months", "n_seasons", "r", "rmse"))
@@ -270,10 +269,10 @@ def load_ocean_leads(path):
         parse_int(row["n_seasons"], name, ctx, "n_seasons", 12, 12)
         rmse = parse_float(row["rmse"], name, ctx, "rmse")
         r = parse_float(row["r"], name, ctx, "r", allow_blank=True)
-        if method in METHOD_ORDER:
+        if method in METHOD_ORDER + ("zero",):
             data.setdefault(method, {})[lead] = (r, rmse)
     out = {}
-    for m in METHOD_ORDER:
+    for m in METHOD_ORDER + ("zero",):
         for lead in ALL_LEADS:
             if lead not in data.get(m, {}):
                 raise _err(name, "lead=%d, method=%s" % (lead, m), "required row missing")
@@ -433,7 +432,29 @@ def load_atm_leads(path):
             if lead not in delta[exp]:
                 raise _err(name, "lead=%d, experiment=%s" % (lead, exp), "required row missing")
         out[exp] = np.array([delta[exp][L] for L in ALL_LEADS], dtype=float)
-    return {"delta": out, "n_min": float(min(n_vals)), "n_max": float(max(n_vals))}
+    result = {"delta": out, "n_min": float(min(n_vals)), "n_max": float(max(n_vals))}
+    # A mean alone cannot establish how many seasons have each sample size.
+    cells_file = Path(path).with_name("cells.csv")
+    if cells_file.is_file():
+        by_lead = {lead: {} for lead in ALL_LEADS}
+        for row in read_csv_rows(cells_file, ("lead", "month", "n", "experiment")):
+            if row["experiment"] != BASELINE_EXP:
+                continue
+            lead = parse_int(row["lead"], "cells.csv", BASELINE_EXP, "lead", 1, N_LEADS)
+            month = parse_int(row["month"], "cells.csv", BASELINE_EXP, "month", 1, 12)
+            if month in by_lead[lead]:
+                raise _err("cells.csv", BASELINE_EXP, "duplicate lead and month")
+            by_lead[lead][month] = parse_int(row["n"], "cells.csv", BASELINE_EXP, "n", 1, 18)
+        if any(len(months) != 12 for months in by_lead.values()):
+            raise _err("cells.csv", BASELINE_EXP, "expected twelve windows per lead")
+        profiles = {tuple(sorted(months.values())) for months in by_lead.values()}
+        if len(profiles) == 1:
+            sizes = profiles.pop()
+            if any(abs(sum(sizes) / 12 - n) > 1e-7 for n in n_vals):
+                raise _err(name, "n_mean", "does not match cells.csv")
+            if set(sizes) == {17, 18}:
+                result["n17"] = sizes.count(17)
+    return result
 
 
 def load_winter_paired(path):
@@ -563,7 +584,7 @@ def _draw_lead_series(ax, y, style, label=None, ms=4.5, lw=1.3):
         kw["label"] = label
     ax.plot(MIX_LEADS, y[1:], **kw)
     ax.plot([1], [y[0]], linestyle="none", marker=style["marker"], markersize=ms,
-            markerfacecolor="white", markeredgecolor=style["color"], markeredgewidth=1.2,
+            markerfacecolor="none", markeredgecolor=style["color"], markeredgewidth=1.1,
             zorder=3)
 
 
@@ -612,8 +633,16 @@ def plot_lead_skill(ocean_leads, out_path, synthetic=False):
                 _mark_lead1(ax)
             for m in METHOD_ORDER:
                 st = METHOD_STYLE[m]
-                _draw_lead_series(ax_r, ocean_leads[m]["r"], st, label=st["label"])
-                _draw_lead_series(ax_e, ocean_leads[m]["rmse"], st)
+                # Concentric markers keep overlapping pre/post estimates legible.
+                size = {"post": 6.3, "pre": 3.2}.get(m, 4.0)
+                _draw_lead_series(ax_r, ocean_leads[m]["r"], st, label=st["label"], ms=size)
+                _draw_lead_series(ax_e, ocean_leads[m]["rmse"], st, ms=size)
+            zero = ocean_leads["zero"]["rmse"]
+            ax_e.plot(MIX_LEADS, zero[1:], color="#78629A", lw=1.2, ls="--",
+                      label="Zero anomaly", zorder=2)
+            ax_e.plot([1], zero[:1], color="#78629A", marker="D", ms=3.8, mfc="none", ls="none")
+            ax_e.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0,
+                        frameon=False, title="RMSE reference")
             ax_r.axhline(0.0, color="#B5B5B5", linewidth=0.7, zorder=1)
             ax_r.axhline(0.5, color="#333333", linewidth=0.9, linestyle=(0, (4, 3)), zorder=1.5)
             ax_r.text(XLIM[1] - 0.1, 0.5, "r = 0.5", ha="right", va="bottom", fontsize=7.5,
@@ -622,7 +651,7 @@ def plot_lead_skill(ocean_leads, out_path, synthetic=False):
                             "edgecolor": "none", "alpha": 0.8})
             ax_r.set_ylim(*_limits([ocean_leads[m]["r"] for m in METHOD_ORDER], pad=0.06,
                                    include=(0.0, 0.5), hi_cap=1.05))
-            ax_e.set_ylim(*_limits([ocean_leads[m]["rmse"] for m in METHOD_ORDER], pad=0.08,
+            ax_e.set_ylim(*_limits([ocean_leads[m]["rmse"] for m in METHOD_ORDER] + [zero], pad=0.08,
                                    lo_floor=0.0))
             ax_r.set_ylabel("Pearson r\n(12-season mean)")
             ax_e.set_ylabel("RMSE (\u00b0C)\n(12-season mean)")
@@ -747,8 +776,8 @@ def season_footnotes(cells, overlay):
         notes.append("Significance dots unavailable (paired_cells.csv not found).")
     else:
         excl, n_undef = overlay
-        txt = ("Dots in (b): 95% 3-year block-bootstrap interval of \u0394r excludes 0 "
-               "({} cells). Exploratory, not corrected for multiple comparisons.".format(
+        txt = ("Dots in (b) indicate that the 95% 3-year block-bootstrap interval of \u0394r "
+               "excludes 0 ({} cells). Intervals are not corrected for multiple comparisons.".format(
                    int(np.count_nonzero(excl))))
         if n_undef:
             txt += " Interval undefined (blank) in {} cell(s): no dot.".format(n_undef)
@@ -832,16 +861,24 @@ def _plot_forest(ax, rows):
 
 def predictor_footnotes(atm, winter_rows):
     names = [r[0] for r in winter_rows]
+    nlo, nhi = atm["n_min"], atm["n_max"]
+    if "n17" in atm:
+        coverage = ("At each lead, {} windows use 17 years and {} use 18 (mean {:.2f})."
+                    .format(atm["n17"], 12 - atm["n17"], nlo))
+    elif np.isclose(nlo, nhi):
+        coverage = "Each lead averages {:.2f} valid years per target window.".format(nlo)
+    else:
+        coverage = "Mean coverage ranges from {:.2f} to {:.2f} years per window.".format(nlo, nhi)
     notes = [
-        "Each correction is compared with the raw ocean forecast (B0_raw). B0_cal uses only "
-        "that forecast. Additional inputs average the prior three months (Mar\u2013May for DJF "
-        "at lead 7).",
+        "All ridge corrections are relative to the raw ocean forecast (B0_raw). To assess "
+        "the added value of a predictor, compare its error change with ocean-only calibration "
+        "(B0_cal). Atmospheric inputs average the three months before the last ocean month "
+        "(Mar\u2013May for DJF at lead 7).",
         "Bars in (a) show paired 95% intervals from a three-year circular block bootstrap. "
-        "Panel (b) shows no intervals. Each point averages 12 windows equally, with {:.1f}\u2013{:.1f} "
-        "valid years per window on average because of OLR index gaps.".format(
-            atm["n_min"], atm["n_max"]),
+        "Panel (b) shows no intervals and omits the SOI-only correction. Points average "
+        "12 target windows equally. " + coverage,
         "Open markers denote two-month targets at lead 1. Leads 2\u201323 use three-month targets. "
-        "Both panels omit the shifted-year control (B4_joint_negctrl).",
+        "Samples account for OLR index gaps. Both panels omit the shifted-year control (B4_joint_negctrl).",
     ]
     if OPTIONAL_EXP not in names:
         notes.append("B1_soi is not present in paired.csv and is therefore not shown in (a).")
@@ -876,7 +913,7 @@ def plot_predictors(winter_rows, atm, out_path, synthetic=False):
                                    pad=0.08, include=(0.0,)))
             ax_b.set_ylabel("\u0394RMSE vs. B0_raw (\u00b0C)\nnegative = better")
             ax_b.set_xlabel(_LEAD_XLABEL)
-            ax_b.set_title("(b) FNO+Transformer, 12-season mean\n"
+            ax_b.set_title("(b) Ridge correction of FNO+Transformer, 12-season mean\n"
                            "2000\u20132017 evaluation", loc="left")
             ax_b.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0,
                         frameon=False, title="Added predictors", handlelength=2.6,

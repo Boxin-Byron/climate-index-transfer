@@ -404,6 +404,23 @@ class PlotGridTests(unittest.TestCase):
         self.assertIn("B4_joint_negctrl", notes)
         self.assertIn("no intervals", notes)
         self.assertNotIn("B1_soi is not present", notes)
+        self.assertNotIn("17.5\u201317.5", notes)
+        self.assertIn("SOI-only", notes)
+        self.assertIn("ridge", notes)
+
+    def test_counts_come_from_the_cell_table(self):
+        self._make_all()
+        rows = [[lead, month, 17 if month <= 6 else 18, "B0_raw"]
+                for lead in range(1, 24) for month in range(1, 13)]
+        path = self.atm / "cells.csv"
+        write_csv(path, ["lead", "month", "n", "experiment"], rows)
+        atm = pg.load_atm_leads(self.atm / "leads.csv")
+        self.assertEqual(atm["n17"], 6)
+        self.assertIn("6 windows use 17 years and 6 use 18", " ".join(
+            pg.predictor_footnotes(atm, pg.load_winter_paired(self.winter / "paired.csv"))))
+        write_csv(path, ["lead", "month", "n", "experiment"], rows[:-1])
+        with self.assertRaises(pg.PlotDataError):
+            pg.load_atm_leads(self.atm / "leads.csv")
 
     # ---------------------------------------------------------------- hygiene
     def test_failure_leaves_existing_outputs_untouched(self):
