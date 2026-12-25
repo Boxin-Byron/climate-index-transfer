@@ -27,3 +27,27 @@
 每项任务 ID = ((L−1) × 12 + k) × 3 + (seed−42)，共 828 个任务。目录为 `runs/<批号>/L07-M12-S42/` 等。文件为 `run.json`、`pre.pt`、`post.pt`、`scratch.pt` 和 `predictions.csv`。预测列按 `year,truth,pre,post,scratch`，年份升序。清单字段至少含 status=completed、lead、month（1–12）、seed、months=3、target_months、input_slice（零基右开）、n_train、train_mse、code_sha256、weights_saved_before_eval、smoke、parameters 和任务 ID。独立验收按原始 NetCDF 重新生成时间窗，核对摘要并重放权重。
 
 服务器直连，既有资料优先，数据、权重、日志与逐年预报均不进入 Git。共享集群采用单核小任务、限制并发，在排队或错误时按完整性记录续跑。每个编码员有专属只读审查员，编码与审查分离，按真实计算证据验收。
+
+### 复现入口
+
+从集群工作目录执行，要求与[实验环境](running.md)相同，已初始化原作者子模块。数据和权重留在集群。选择全新输出目录。所有 Python 计算需在 Slurm 分配的计算节点上运行。
+
+```bash
+source .venv/bin/activate
+umask 077
+mkdir -p logs runs
+sha256sum -c data/verified.sha256
+python -B scripts/fno_winter_aux.py --runs-root runs/djf-v1 --out runs/fno-aux-new
+python -B scripts/train_grid.py --task-id 33 --out-root runs/smoke-new --smoke
+```
+
+从仓库根目录用 `sbatch scripts/train_grid.sh runs/lead-new` 提交，按集群设置选分区。也可分组提交互斥的任务编号区间，例如每组 207 项、每组 4 个并发；保证全组使用相同代码、数据与运行目录，避免重复。以 `run.json`、三份权重和预测序列全部写完作为完成依据，缺项不能进入正式评分。保留失败运行的独立记录。
+
+待 828 项全部完成后，在计算节点执行以下命令。只发布经检查的 CSV 汇总。第二条读取第一条产生的服务器内部数组。
+
+```bash
+python -B scripts/score_grid.py --runs-root runs/lead-new --data data --ham third_party/DL_ENSO --out runs/lead-eval-new
+python -B scripts/grid_aux.py --grid runs/lead-eval-new/grid.npz --out runs/lead-aux-new
+```
+
+质量控制检查了 1981 年 12 月至 2017 年 10 月的全部 431 个辅助月份。仅现成 OLR 指数缺 2009 年 6–11 月。所有辅助模型与基准在同一格使用共同完整样本，缺年位置不从日历中压缩。各时效的 12 窗等权统计，整体统计只含 L2–23。辅助试验与海洋主矩阵的评价年数不同，不可混比。
