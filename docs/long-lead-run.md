@@ -149,4 +149,20 @@ for seed in 42 43 44; do
       --seed "$seed" --out-root "$root/routed" --data data
   done
 done
+python scripts/score_routed.py --runs-root "$root/routed" --horizon "$root/horizon" \
+  --grid "$grid" --reference "$root/physics" --out "$root/routed-scores"
+python validation/replay_routed.py --runs-root "$root/routed" --data data \
+  --horizon "$root/horizon" --reference "$root/physics" --out "$root/routed-audit"
+~~~
+
+重放时独立构造 SODA 两个训练段内的交叉拟合转移及十个连续块，比较原始训练与独立实现的两条物理轨迹。核对全部 21 个任务的两套权重、两套预报和各路混合系数。评分时用同一个三年块索引同时重抽全部模型，避免把共享年份的网络表现当作独立样本。
+
+## 7　可公开的输出
+
+只发布已复核的汇总表、图和实现。中间目录中的逐年预报、源文件、权重、原始字段和日志均留在计算环境。若重新训练产生不同结果，应明确新批次和代码版本。旧图只接受其对应的汇总表，不能用新输出覆盖已发布图表。
+
+~~~bash
+python -B -m unittest discover -s models -p 'test_*.py'
+python -B -m unittest discover -s tests
+python -B scripts/check_public.py
 ~~~
