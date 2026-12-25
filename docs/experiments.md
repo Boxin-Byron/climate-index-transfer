@@ -10,7 +10,7 @@
 |---|---|
 | 跨春损失和预报幅度是否相同 | [同窗季节比较与误差分解](../results/nino34/calendar/README.md) |
 | 起报海温与热量还能否从时间表示读出 | [固定表示探针](../results/nino34/memory_probes/README.md) |
-| 微调和预训练能否泛化 | [连续年代留段](../scripts/transfer_curve.py) · [未见模拟段](../scripts/member_holdout.py) |
+| 微调和预训练能否泛化 | [连续年代留段与训练曲线](../results/nino34/transfer_curve/README.md) · [未见模拟段](../scripts/member_holdout.py) |
 | 网络结构与集合规模的作用 | [同训练预算的五个对照](../scripts/lead_controls.py) · [四格扩展至 40 个成员](../scripts/size_control.py) |
 | XRO 的月度系数、初值及跨组耦合 | [原版核对和基准](../results/nino34/xro/README.md) · [干预与灵敏度](../results/nino34/seasonal_dynamics/README.md) |
 | 共享时效与软目标约束是否改进预报 | [多时效训练](../scripts/train_horizon.py) · [独立权重复核](../validation/replay_horizon.py) · [独立统计复核](../validation/audit_horizon_stats.py) |
