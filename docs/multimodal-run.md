@@ -57,8 +57,13 @@ python -B validation/replay_multimodal.py \
   --fields runs/mm-fields-v1/fields.npz \
   --physical-fields runs/physical-fields-v1/fields.npz \
   --scores runs/mm-scores-v1 --threads 1
+python -B validation/audit_joint_contrasts.py \
+  --runs-root runs/mm-v1 --reference runs/lead-v1 \
+  --scores runs/mm-scores-v1 --out runs/mm-diagnostics-v1
 ```
 
 重放可用 `--shard-count 4 --shard-index i` 分片，其中 i 从 0 到 3。必须所有分片通过，合计 162 个任务、12,150 份状态及 147,744 行预测。原始海洋参考在不同适配器初值下重复，计分只算 3 个独立的主干成员。统计表的 `ALL` 是 12 季指标的等权平均。外部分月模型另由分时效验收脚本重放。
 
-只同步 `qc.csv`、`metrics.csv`、`paired.csv` 和 `stability.csv` 的脱敏汇总。原始资料、逐年预报、模型与指纹审计原件留在服务器。在仓库根目录用 `python -B scripts/plot_multimodal.py` 从发布的汇总表重绘图形。该入口拒绝带有合成测试标记的资料。
+最后一条命令以年份频数矩阵和加权矩独立计算差值及区间，核对配对表的全部 1,170 行。只有通过核对后才生成[同时区间与分期汇总](physical-sources.md)。
+
+只同步 `qc.csv`、`metrics.csv`、`paired.csv`、`stability.csv`、`familywise.csv` 和 `periods.csv` 的脱敏汇总。原始资料、逐年预报、模型与指纹审计原件留在服务器。在仓库根目录用 `python -B scripts/plot_multimodal.py` 从发布的汇总表重绘图形。该入口拒绝带有合成测试标记的资料。
