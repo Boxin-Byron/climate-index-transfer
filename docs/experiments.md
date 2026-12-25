@@ -14,6 +14,7 @@
 | 网络结构与集合规模的作用 | [同训练预算的五个对照](../scripts/lead_controls.py) · [四格扩展至 40 个成员](../scripts/size_control.py) |
 | XRO 的月度系数、初值及跨组耦合 | [原版核对和基准](../results/nino34/xro/README.md) · [干预与灵敏度](../results/nino34/seasonal_dynamics/README.md) |
 | 共享时效与软目标约束是否改进预报 | [多时效训练](../scripts/train_horizon.py) · [独立权重复核](../validation/replay_horizon.py) · [独立统计复核](../validation/audit_horizon_stats.py) |
+| 动力预报怎样进入神经网络 | [输入状态与训练期约束](long-lead-design.md) · [预测时融合七组实验](../results/nino34/routed/README.md) · [受限微调设计](transfer-drift.md) |
 
 ## 前期问题　不同物理来源怎样联合预测 Niño3.4
 

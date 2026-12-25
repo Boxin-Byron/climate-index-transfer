@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+[门控融合](results/nino34/routed/README.md)已核对 21 个微调任务、42 份权重和两套十折训练预报。GODAS 上，提前 13–23 个月的动态混合相对无门控对照平均 RMSE 增加 0.0015 ℃，区间跨零。已按同一检验窗口绘制[三个模型的季节矩阵和误差差值](results/nino34/season_interaction/figures/season_landscape.png)。
+
 [季节差异的同时检验](results/nino34/season_interaction/README.md)使用相同目标首年和提前量，合并前的 3,625 条记录全部与扩展表一致。共享模型中 `both` 和 `xro` 的 18 份状态已逐一复算。针对预训练与微调分数之间的反转，另设[迁移诊断](docs/transfer-drift.md)，单独记录其后验性质。
 
 [微调留段检验](results/nino34/transfer_curve/README.md)在 792 项任务上保存并重放了 4,752 份权重。13–23 个月的留段验证 RMSE 从第 0 轮的 0.8650 ℃ 降到第 10 轮的 0.7173 ℃，训练到 20 轮则回升到 0.7721 ℃。继续微调出现过拟合。该结果不足以说明旧模型在第 10 轮已过拟合。
@@ -10,7 +12,7 @@
 
 [长时效与季节诊断](results/nino34/calendar/README.md)先核对 792 份三个月目标的训练记录，再比较同一时效下的跨春与未跨春回报。二者的相关差在 FNO 和 Ham 存档中分别为 −0.139 和 −0.133。13–18 个月和 19–23 个月的差距构成不同。针对训练期泛化和表征的检验采用[长时效方案](docs/long-lead-design.md)。
 
-当前主试验采用[分来源编码的海气联合架构](docs/multimodal.md)。在气压、卫星与站点分支的基础上，完整扩展引入[逐日纬向风和上层盐差](docs/physical-sources.md)。先检验两项预设的全年平均差值，再报告来源消融和季节差异。[实验索引](docs/experiments.md)区分当前问题、历史对照和中期复现。
+前期试验采用[分来源编码的海气联合架构](docs/multimodal.md)。在气压、卫星与站点分支的基础上，完整扩展引入[逐日纬向风和上层盐差](docs/physical-sources.md)。先检验两项预设的全年平均差值，再报告来源消融和季节差异。[实验索引](docs/experiments.md)区分当前问题、历史对照和中期复现。
 
 新增的两类资料全部在服务器直连获取，70 个年度文件已通过摘要检查。[独立复算](validation/audit_source_fields.py)核对了 408 个目标窗口、12,480 天的风场和 410 个月的盐度资料。早期和后期的盐度分析权重有差异，已保留[资料质量汇总](results/nino34/multimodal/qc.csv)。
 

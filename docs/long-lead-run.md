@@ -166,6 +166,7 @@ python validation/replay_routed.py --runs-root "$root/routed" --data data \
 ~~~bash
 python scripts/plot_memory.py --input results/nino34/calendar --out runs/calendar-fig-new
 python scripts/plot_generalization.py --root results/nino34 --out runs/generalization-fig-new
+python scripts/plot_season_interaction.py --input results/nino34/season_interaction/season_profiles.csv --out runs/season-fig-new
 ~~~
 
 ~~~bash
