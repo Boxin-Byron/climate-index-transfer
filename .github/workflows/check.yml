@@ -32,6 +32,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_fno_winter_aux.py' -v
           python -m unittest discover -s tests -p 'test_grid_aux.py' -v
           python -m unittest discover -s tests -p 'test_plot_grid.py' -v
+          python -m unittest discover -s tests -p 'test_plot_multimodal.py' -v
           python -m unittest discover -s tests -p 'test_season_bands.py' -v
           python -m unittest discover -s tests -p 'test_physical_fields.py' -v
           python -m unittest discover -s tests -p 'test_multimodal_score.py' -v
