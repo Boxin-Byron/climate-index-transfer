@@ -138,12 +138,12 @@ _INT_RE = re.compile(r"0|[1-9][0-9]*")
 # 12 curated contrasts in 3 groups for source_effects.png (no internal code labels).
 SOURCE_EFFECT_GROUPS: Tuple[Tuple[str, str, Tuple[Tuple[str, str, str], ...]], ...] = (
     (
-        "Primary",
+        "Added sources",
         "#0072B2",
         (
-            ("joint", "ocean", "Joint (SLP, OLR, SOI) \u2212 Adapted ocean"),
-            ("both", "joint", "All sources (+ wind, salinity) \u2212 Joint"),
-            ("both", "raw", "All sources \u2212 Frozen ocean"),
+            ("joint", "ocean", "Joint (SLP, OLR, SOI) \u2212 Adapted ocean (primary)"),
+            ("both", "joint", "All sources (+ wind, salinity) \u2212 Joint (primary)"),
+            ("both", "ocean", "All sources \u2212 Adapted ocean (cumulative)"),
         ),
     ),
     (
@@ -183,7 +183,7 @@ SEASON_SERIES: Tuple[Dict[str, Any], ...] = (
     {
         "variant": "joint",
         "step": PRIMARY_STEP,
-        "label": "Joint: ocean + SLP, OLR, SOI (step 60)",
+        "label": "Joint (ocean + SLP, OLR, SOI)",
         "short_label": "Joint",
         "color": "#D55E00",
         "ls": "--",
@@ -192,7 +192,7 @@ SEASON_SERIES: Tuple[Dict[str, Any], ...] = (
     {
         "variant": "both",
         "step": PRIMARY_STEP,
-        "label": "All sources: joint + wind, salinity (step 60)",
+        "label": "All sources (joint + wind + salinity)",
         "short_label": "All sources",
         "color": "#009E73",
         "ls": "-.",
@@ -201,8 +201,8 @@ SEASON_SERIES: Tuple[Dict[str, Any], ...] = (
     {
         "variant": "monthly_ocean",
         "step": 0,
-        "label": "Monthly ocean baseline (3 seeds, step 0)",
-        "short_label": "Monthly ocean baseline",
+        "label": "Season-specific ocean (3 seeds)",
+        "short_label": "Season-specific ocean",
         "color": "#4D4D4D",
         "ls": ":",
         "marker": "^",
@@ -787,7 +787,7 @@ def build_source_effects_figure(
         fig = plt.figure(figsize=(8.2, 6.2))
         try:
             ax = fig.add_subplot(1, 1, 1)
-            fig.subplots_adjust(left=0.36, right=0.83, top=0.84, bottom=0.14)
+            fig.subplots_adjust(left=0.38, right=0.84, top=0.84, bottom=0.14)
 
             for side in ("top", "right"):
                 ax.spines[side].set_visible(False)
@@ -902,8 +902,9 @@ def build_source_effects_figure(
             )
             fig.text(
                 0.03, 0.062,
-                "95% intervals: paired 3-year circular block bootstrap, unadjusted for "
-                "multiple comparisons.\nFrozen ocean uses step 0 (3 ocean seeds).",
+                "The first two rows show the prespecified primary comparisons. "
+                "The third shows their cumulative effect.\nAll intervals are unadjusted 95% paired "
+                "3-year circular block-bootstrap intervals.",
                 ha="left", va="top", fontsize=7.2, color="#444444", linespacing=1.32,
             )
 
@@ -1024,19 +1025,20 @@ def build_joint_seasons_figure(
 
             fig.text(
                 0.04, 0.948,
-                "Ni\u00f1o3.4 Seasonal Forecast Skill by Target Season",
+                "Ni\u00f1o3.4 Forecast Skill by Target Season",
                 ha="left", va="top", fontsize=11.0, fontweight="bold", color="#111111",
             )
             fig.text(
                 0.04, 0.895,
-                "2000\u20132017 hindcasts (18 target start years), lead 7 months; "
-                "adapted models: 3 \u00d7 3 members, step 60",
+                "2000\u20132017 hindcasts (18 target start years), lead 7 months, "
+                "3 \u00d7 3 members for adapted models at step 60",
                 ha="left", va="top", fontsize=8.1, color="#444444",
             )
 
             foot_lines = [
                 "Each point is evaluated over 18 target start years (2000\u20132017) for that "
-                "3-month season. Monthly ocean baseline averages 3 per-season seeds at step 0."
+                "3-month season. Season-specific ocean averages a 3-member FNO+Transformer "
+                "ensemble trained independently for each target season without an adapter."
             ]
             if nan_notes:
                 foot_lines.append(

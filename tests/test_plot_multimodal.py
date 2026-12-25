@@ -535,7 +535,7 @@ class TestSemanticsAndFormatting(unittest.TestCase):
         m_map = pm.parse_metrics_text(m_text)
         p_map = pm.parse_paired_text(p_text, m_map)
 
-        for a, b in (("joint", "ocean"), ("both", "joint"), ("both", "raw")):
+        for a, b in (("joint", "ocean"), ("both", "joint"), ("both", "raw"), ("both", "ocean")):
             flipped = _mutate_row(
                 p_text,
                 lambda r, a=a, b=b: r["a"] == a and r["b"] == b and r["season"] == "ALL" and r["block_years"] == "3",
@@ -546,6 +546,9 @@ class TestSemanticsAndFormatting(unittest.TestCase):
 
         effects = pm.extract_source_effects(p_map)
         self.assertEqual(len(effects), 12)
+        pairs = [(row["a"], row["b"]) for row in effects]
+        self.assertEqual(pairs[:3], [("joint", "ocean"), ("both", "joint"), ("both", "ocean")])
+        self.assertNotIn(("both", "raw"), pairs)
         groups = []
         for row in effects:
             if not groups or groups[-1] != row["group"]:
@@ -555,7 +558,67 @@ class TestSemanticsAndFormatting(unittest.TestCase):
             sb = 0 if b in pm.BASELINES else pm.PRIMARY_STEP
             expected = m_map[(a, sa, "ALL")]["rmse"] - m_map[(b, sb, "ALL")]["rmse"]
             self.assertAlmostEqual(row["delta_rmse"], expected, places=12)
-        self.assertEqual(groups, ["Primary", "Wind and salinity", "Structure and controls"])
+        self.assertEqual(groups, ["Added sources", "Wind and salinity", "Structure and controls"])
+
+    def test_source_effects_xlim_ignores_unplotted_raw(self) -> None:
+        m_text, p_text = make_synthetic_csvs()
+        raw_shift = 0.80
+        raw_season_rmse: List[float] = []
+        raw_season_mae: List[float] = []
+
+        header_m, rows_m = _csv_parse(m_text)
+        updated_m_rows: List[List[str]] = []
+        for row in rows_m:
+            rec = dict(zip(header_m, row))
+            if rec["variant"] == "raw" and rec["season"] != "ALL":
+                new_rmse = float(rec["rmse"]) + raw_shift
+                new_mae = 0.78 * new_rmse
+                raw_season_rmse.append(new_rmse)
+                raw_season_mae.append(new_mae)
+                rec["rmse"] = repr(new_rmse)
+                rec["mae"] = repr(new_mae)
+            updated_m_rows.append([rec[col] for col in header_m])
+        all_raw_rmse = sum(raw_season_rmse) / 12.0
+        all_raw_mae = sum(raw_season_mae) / 12.0
+        m_text_raw = _csv_dump(tuple(header_m), updated_m_rows)
+        m_text_raw = _mutate_row(
+            m_text_raw,
+            lambda r: r["variant"] == "raw" and r["season"] == "ALL",
+            lambda r: (
+                r.__setitem__("rmse", repr(all_raw_rmse)),
+                r.__setitem__("mae", repr(all_raw_mae)),
+            ),
+        )
+        m_map = pm.parse_metrics_text(m_text_raw)
+
+        header_p, rows_p = _csv_parse(p_text)
+        updated_p_rows: List[List[str]] = []
+        for row in rows_p:
+            rec = dict(zip(header_p, row))
+            if rec["a"] == "raw" or rec["b"] == "raw":
+                a, b, season = rec["a"], rec["b"], rec["season"]
+                sa = 0 if a in pm.BASELINES else pm.PRIMARY_STEP
+                sb = 0 if b in pm.BASELINES else pm.PRIMARY_STEP
+                d_rmse = m_map[(a, sa, season)]["rmse"] - m_map[(b, sb, season)]["rmse"]
+                rec["delta_rmse"] = repr(d_rmse)
+                rec["rmse_low"] = repr(d_rmse - 0.02)
+                rec["rmse_high"] = repr(d_rmse + 0.02)
+                rec["loo_min"] = repr(d_rmse - 0.015)
+                rec["loo_max"] = repr(d_rmse + 0.015)
+                rec["excl_2015"] = repr(d_rmse)
+                rec["excl_2015_16"] = repr(d_rmse)
+            updated_p_rows.append([rec[col] for col in header_p])
+        p_text_raw = _csv_dump(tuple(header_p), updated_p_rows)
+        p_map = pm.parse_paired_text(p_text_raw, m_map)
+
+        self.assertGreater(abs(p_map[("both", "raw", "ALL", 3)]["delta_rmse"]), 0.70)
+        effects = pm.extract_source_effects(p_map)
+        fig = pm.build_source_effects_figure(effects, synthetic=False)
+        try:
+            x0, x1 = fig.axes[0].get_xlim()
+            self.assertLess(x1 - x0, 0.35)
+        finally:
+            plt.close(fig)
 
     def test_format_signed_3dec_edge_cases(self) -> None:
         self.assertEqual(pm.format_signed_3dec(0.0), "0.000")
@@ -696,6 +759,20 @@ class TestSyntheticRendering(unittest.TestCase):
             self.assertIn("12-season mean", low1)
             self.assertIn("\u0394RMSE", txt1)
             self.assertIn("negative", low1)
+            self.assertIn("Added sources", txt1)
+            self.assertIn("All sources \u2212 Adapted ocean", txt1)
+            self.assertNotIn("Frozen ocean", txt1)
+            yticks1 = [t.get_text() for t in fig1.axes[0].get_yticklabels()]
+            self.assertEqual(len(yticks1), 12)
+            self.assertIn("(primary)", yticks1[0])
+            self.assertIn("(primary)", yticks1[1])
+            self.assertIn("(cumulative)", yticks1[2])
+            for lbl in yticks1[3:]:
+                self.assertNotIn("(primary)", lbl)
+            flat1 = " ".join(txt1.split())
+            self.assertIn("prespecified primary comparisons", flat1)
+            self.assertIn("unadjusted 95%", flat1)
+            self.assertIn("paired 3-year circular block-bootstrap", flat1)
             for token in ("2000\u20132017", "lead 7", "18", "3 \u00d7 3", "step 60"):
                 self.assertIn(token, txt1)
             for banned in BANNED_INTERNAL_LABELS:
@@ -725,9 +802,15 @@ class TestSyntheticRendering(unittest.TestCase):
             self.assertLess(y0, y1)
             leg = ax_r.get_legend()
             self.assertIsNotNone(leg)
-            self.assertEqual(len(leg.get_texts()), 4)
+            leg_texts = [t.get_text() for t in leg.get_texts()]
+            self.assertEqual(len(leg_texts), 4)
+            self.assertIn("Season-specific ocean (3 seeds)", leg_texts)
 
             txt2 = _collect_figure_text(fig2)
+            flat2 = " ".join(txt2.split())
+            self.assertNotIn("Monthly ocean baseline", txt2)
+            self.assertIn("FNO+Transformer", flat2)
+            self.assertIn("trained independently for each target season", flat2)
             for token in ("2000\u20132017", "lead 7", "18", "3 \u00d7 3", "step 60"):
                 self.assertIn(token, txt2)
             self.assertIn("gaps", txt2.lower())
