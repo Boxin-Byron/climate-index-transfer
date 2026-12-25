@@ -47,7 +47,10 @@ python -B scripts/train_grid.py --task-id 33 --out-root runs/smoke-new --smoke
 
 ```bash
 python -B scripts/score_grid.py --runs-root runs/lead-new --data data --ham third_party/DL_ENSO --out runs/lead-eval-new
+python -B validation/replay_grid.py --runs-root runs/lead-new --data data --scores runs/lead-eval-new
 python -B scripts/grid_aux.py --grid runs/lead-eval-new/grid.npz --out runs/lead-aux-new
 ```
 
 质量控制检查了 1981 年 12 月至 2017 年 10 月的全部 431 个辅助月份。仅现成 OLR 指数缺 2009 年 6–11 月。所有辅助模型与基准在同一格使用共同完整样本，缺年位置不从日历中压缩。各时效的 12 窗等权统计，整体统计只含 L2–23。辅助试验与海洋主矩阵的评价年数不同，不可混比。
+
+独立验收程序重新读取 GODAS 并按日历计算输入窗口。每个格重放 9 份权重，检查训练清单、逐年预测以及三个网络阶段和零距平对照的五个汇总指标。Ham 原始预报与持续性在评分器内另行核对。若用 `--shard-count N --shard-index i` 分片，只有 i 从 0 到 N−1 全部严格通过且共核对 276 格、828 个成员、2,484 份权重，才能确认全矩阵通过。训练途中的 `--allow-partial` 只做排错，固定返回 3，不作为最终证据。
