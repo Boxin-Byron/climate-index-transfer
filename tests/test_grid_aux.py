@@ -130,7 +130,34 @@ def write_hadslp(path, months, bad=()):
                 handle.write(" ".join(str(v) for v in vals) + "\n")
 
 
-def write_olr_nc(path, months, masked=(), high=()):
+def write_hadslp_varied(path, months, seed, odd=()):
+    """Random valid 37x72 integer grids (1000..1040 hPa); months in ``odd`` hold a 1300 hPa cell."""
+    rng = random.Random(seed)
+    with gzip.open(str(path), "wt", encoding="ascii") as handle:
+        for (y, m) in months:
+            handle.write("%d %d\n" % (y, m))
+            for r in range(37):
+                vals = [rng.randint(100000, 104000) for _ in range(72)]
+                if (y, m) in odd and r == 20:
+                    vals[30] = 130000
+                handle.write(" ".join(str(v) for v in vals) + "\n")
+
+
+def months_range(first_year, last_year):
+    return [(y, m) for y in range(first_year, last_year + 1) for m in range(1, 13)]
+
+
+def mam_from_monthly(monthly, years):
+    """(m3 + m4 + m5) / 3 in the same summation order as aux.extract_mam_series."""
+    out = []
+    for y in years:
+        out.append((monthly[aux.stamp(y, 3)] + monthly[aux.stamp(y, 4)] + monthly[aux.stamp(y, 5)]) / 3.0)
+    return out
+
+
+def write_olr_nc(path, months, masked=(), high=(), low=(), seed=None):
+    """Synthetic noaa-olr.mon.mean.nc; seed=None gives the fixed box pattern, else random fields."""
+    rng = np.random.RandomState(seed) if seed is not None else None
     ds = nc4.Dataset(str(path), "w", format="NETCDF3_CLASSIC")
     try:
         ds.createDimension("time", None)
@@ -148,10 +175,15 @@ def write_olr_nc(path, months, masked=(), high=()):
         base = datetime.date(1800, 1, 1)
         for i, (y, m) in enumerate(months):
             tv[i] = (datetime.date(y, m, 1) - base).days
-            grid = np.full((73, 144), 200.0)
-            grid[:, 48:65] = 250.0  # lon 120..160
+            if rng is None:
+                grid = np.full((73, 144), 200.0)
+                grid[:, 48:65] = 250.0  # lon 120..160
+            else:
+                grid = 150.0 + 100.0 * rng.rand(73, 144)  # finite, inside [0, 500]
             if (y, m) in high:
                 grid[:] = 600.0
+            if (y, m) in low:
+                grid[20, 30] = -1.0
             if (y, m) in masked:
                 v[i, :, :] = np.ma.masked_all((73, 144), dtype=np.float32)
             else:
@@ -841,6 +873,73 @@ class TestOlrNetcdfReader(unittest.TestCase):
                 ga.load_noaa_olr_monthly(gap, aux.stamp(2000, 1), aux.stamp(2000, 3))
 
 
+@unittest.skipUnless(HAS_NP, "numpy is required")
+class TestHadslpParityWithPhase1(unittest.TestCase):
+    """grid_aux monthly reader vs the phase-1 MAM reader: thresholds/weights/units must not drift."""
+
+    def test_mam_matches_phase1_reader(self):
+        years = [1999, 2000, 2001]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "hadslp2r.asc.gz"
+            write_hadslp_varied(path, months_range(1999, 2001), seed=5)
+            monthly = ga.load_hadslp2r_monthly(path, aux.stamp(1999, 1), aux.stamp(2001, 12))
+            self.assertEqual(len(monthly), 36)
+            self.assertTrue(all(v is not None for v in monthly.values()))
+            got = mam_from_monthly(monthly, years)
+            ref = aux.load_hadslp2r_mam(path, years)
+            self.assertGreater(float(np.ptp(np.asarray(ref))), 0.0)
+            np.testing.assert_allclose(got, ref, rtol=0, atol=1e-12)
+
+    def test_invalid_month_is_none_here_but_aborts_phase1(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "hadslp2r.asc.gz"
+            write_hadslp_varied(path, months_range(1999, 2001), seed=5, odd={(2001, 4)})
+            monthly = ga.load_hadslp2r_monthly(path, aux.stamp(1999, 1), aux.stamp(2001, 12))
+            self.assertIsNone(monthly[aux.stamp(2001, 4)])
+            self.assertEqual(sum(1 for v in monthly.values() if v is None), 1)
+            years = [1999, 2000]
+            np.testing.assert_allclose(
+                mam_from_monthly(monthly, years), aux.load_hadslp2r_mam(path, years), rtol=0, atol=1e-12
+            )
+            with self.assertRaises(ValueError):  # intentional difference: phase 1 aborts
+                aux.load_hadslp2r_mam(path, [2001])
+
+
+@unittest.skipUnless(HAS_NC, "numpy and netCDF4 are required")
+class TestOlrParityWithPhase1(unittest.TestCase):
+    def test_mam_matches_phase1_reader(self):
+        years = [1999, 2000, 2001]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "noaa-olr.mon.mean.nc"
+            write_olr_nc(path, months_range(1999, 2001), seed=3)
+            boxes = ga.load_noaa_olr_monthly(path, aux.stamp(1999, 1), aux.stamp(2001, 12))
+            ref = aux.load_noaa_olr_mam(path, years)
+            self.assertEqual(sorted(ref), sorted(boxes))
+            for name, _ in aux.OLR_BOXES:
+                self.assertEqual(len(boxes[name]), 36)
+                self.assertTrue(all(v is not None for v in boxes[name].values()))
+                np.testing.assert_allclose(
+                    mam_from_monthly(boxes[name], years), ref[name], rtol=0, atol=1e-12, err_msg=name
+                )
+
+    def test_invalid_months_are_none_here_but_abort_phase1(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "noaa-olr.mon.mean.nc"
+            write_olr_nc(path, months_range(1999, 2001), masked={(2001, 5)}, low={(2001, 4)}, seed=3)
+            boxes = ga.load_noaa_olr_monthly(path, aux.stamp(1999, 1), aux.stamp(2001, 12))
+            years = [1999, 2000]
+            ref = aux.load_noaa_olr_mam(path, years)
+            for name, _ in aux.OLR_BOXES:
+                self.assertIsNone(boxes[name][aux.stamp(2001, 4)])  # -1 W/m^2: out of range
+                self.assertIsNone(boxes[name][aux.stamp(2001, 5)])  # masked
+                self.assertEqual(sum(1 for v in boxes[name].values() if v is None), 2)
+                np.testing.assert_allclose(
+                    mam_from_monthly(boxes[name], years), ref[name], rtol=0, atol=1e-12, err_msg=name
+                )
+            with self.assertRaises(ValueError):  # intentional difference: phase 1 aborts
+                aux.load_noaa_olr_mam(path, [2001])
+
+
 # ----------------------------------------------------------------------------
 # End-to-end (patched heavy readers, real SHA / audit / parsers)
 # ----------------------------------------------------------------------------
@@ -1005,6 +1104,29 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(meta["experiments"]["B12_pressure"]["features"], ["ocean", "soi_mam", "slp_grad_mam"])
         self.assertEqual(meta["required_range"], ["1981-12", "2017-10"])
         self.assertIn("numpy", meta["versions"])
+        self.assertIs(meta["audit_missing_crosscheck"], True)
+
+    def test_missing_audit_column_is_reported_not_silent(self):
+        hashes = dict((n, sha_of(self.data / n)) for n in aux.REQUIRED_EXTERNAL_FILES)
+        nocol = self.root / "audit_nocol.csv"
+        write_audit(nocol, hashes, None)  # valid SHA256, no missing_months_1983_2017 column
+        out4 = self.root / "out4"
+        fake_slp, fake_olr = self.patches
+        err = io.StringIO()
+        with mock.patch.object(ga, "load_hadslp2r_monthly", fake_slp):
+            with mock.patch.object(ga, "load_noaa_olr_monthly", fake_olr):
+                with contextlib.redirect_stderr(err):
+                    ga.run(self.grid, out4, self.data, nocol, n_boot=5, seed=7, chunk=2)
+        self.assertIn("WARNING", err.getvalue())
+        self.assertIn("missing_months_1983_2017", err.getvalue())
+        meta = json.loads((out4 / "run_meta.json").read_text(encoding="utf-8"))
+        self.assertIs(meta["audit_missing_crosscheck"], False)
+        self.assertEqual(meta["missing_months_1983_2017"]["olr.data"], 6)
+        self.assertEqual(meta["audit_csv_sha256"], sha_of(nocol))
+        self.assertEqual(
+            sorted(p.name for p in out4.iterdir()),
+            ["cells.csv", "leads.csv", "run_meta.json", "yearly_arrays.npz"],
+        )
 
     def test_nonempty_output_directory_is_refused(self):
         before = sorted(p.name for p in self.out.iterdir())
