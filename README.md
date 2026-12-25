@@ -16,7 +16,7 @@
 
 联合模型固定提前 7 个月，按年滚动检验 2000–2017 年的 12 个目标季。海洋全矩阵使用 1984–2017 年。两种评价时段不同。现有历史资料已用于模型开发，结果需要未见年代复核。
 
-[研究计划](PLAN.md) · [数据定义](docs/data.md) · [服务器复现](docs/running.md) · [代码与结果索引](docs/experiments.md) · [执行记录](STATUS.md)
+[研究计划](PLAN.md) · [模型结构与参数](models/README.md) · [联合试验复现](docs/multimodal-run.md) · [数据定义](docs/data.md) · [代码与结果索引](docs/experiments.md) · [执行记录](STATUS.md)
 
 ## 已完成的前期对照
 

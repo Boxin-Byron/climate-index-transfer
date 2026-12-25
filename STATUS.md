@@ -4,6 +4,8 @@
 
 当前主试验采用[分来源编码的海气联合架构](docs/multimodal.md)。在气压、卫星与站点分支的基础上，完整扩展引入[逐日纬向风和上层盐差](docs/physical-sources.md)。先检验两项预设的全年平均差值，再报告来源消融和季节差异。[实验索引](docs/experiments.md)区分当前问题、历史对照和中期复现。
 
+新增的两类资料全部在服务器直连获取，70 个年度文件已通过摘要检查。[独立复算](validation/audit_source_fields.py)核对了 408 个目标窗口、12,480 天的风场和 410 个月的盐度资料。早期和后期的盐度分析权重有差异，已保留[资料质量汇总](results/nino34/multimodal/qc.csv)。
+
 已完成 [FNO + Transformer 单架构的气压与卫星资料增量试验](results/nino34/fno_winter/README.md)。双气压组合的 RMSE 点估计在 18 个冬季中降低 6.7%，不确定性仍大。跨季研究以[分时效协议](docs/lead-season.md)为准，保留未订正海洋预测为主对照。
 
 已完成[特征调制的六组对照](results/nino34/fno_fusion/README.md)。在进入 Transformer 前接入气压与卫星 OLR，联合方案相对原始海洋 RMSE 增加 0.0338 ℃，相对固定缩放增加 0.0536 ℃。两项区间均跨零。已独立复算两轮试验的配对区间，原始海洋对照在 18 个冬季逐年一致。

@@ -4,7 +4,62 @@
 
 [跨季主干](../scripts/pooled_ocean.py)给每个月的 FNO 编码加入目标季的日历信息。每个随机种子训练一套跨季共享的模型，避免直接合并不同目标季独立训练的隐藏通道。冻结主干后，[海气联合模块](multimodal.py)用海洋向量查询气压场、卫星辐射场和站点 SOI 的特征，更新三个月各自的 32 维向量，再送入时间 Transformer。
 
-在完整扩展中，[逐日风和暖池盐度](../docs/physical-sources.md)各有一个编码分支，分别表示日尺度演变和垂向盐差的空间分布。检验方法见[联合试验方案](../docs/multimodal.md)。
+在完整扩展中，[逐日风和暖池盐度](../docs/physical-sources.md)各有一个[专用编码分支](physical.py)，分别表示日尺度演变和垂向盐差的空间分布。下图展示完整模型每个时间步的数据流。三个时间步复用同一组参数，再通过时间自注意力交互。检验方法见[联合试验方案](../docs/multimodal.md)。
+
+```mermaid
+flowchart TB
+    O["SST and T300 anomalies"] --> F["Frozen FNO + seasonal phase"]
+    F --> Z["Ocean state z · 32"]
+    Z --> Q["Ocean query q · 4"]
+    P["Sea-level pressure"] --> D["Low-frequency DCT + projection"]
+    R["Satellite OLR"] --> C["Spatial CNN"]
+    I["Station SOI"] --> L["Linear projection"]
+    W["Daily zonal wind"] --> T["Three-day CNN + masked pooling"]
+    S["Salinity and vertical difference"] --> V["Two-channel spatial CNN"]
+    D --> A["Source attention + null option"]
+    C --> A
+    L --> A
+    T --> A
+    V --> A
+    Q --> A
+    Q --> U["Bounded update · 32"]
+    A --> U
+    U --> B["Add to the ocean state"]
+    Z --> B
+    B --> H["Three monthly states"]
+    H --> M["Frozen temporal Transformer"]
+    M --> Y["Frozen linear head · seasonal Niño3.4"]
+    classDef frozen fill:#e3effd,stroke:#376798,color:#163758
+    classDef trained fill:#e2f5e9,stroke:#29785a,color:#133e31
+    class F,M,Y frozen
+    class Q,D,C,L,T,V,U trained
+```
+
+### 每个分支能学习什么
+
+令 m 为某个海洋输入月，z 为该月海洋表示。气压、卫星、站点和风场读取 m−1 月，盐度读取 m−2 月。各分支产生 4 维向量 hᵢ，使用独立的来源标记。空候选的向量为零。海洋查询决定各来源在本时间步的相对权重。
+
+$$
+q = \tanh(W_q\,\mathrm{LayerNorm}(z)+b_q),\qquad
+\alpha_i = \mathrm{softmax}_i\left(q^\mathsf{T}h_i/2\right).
+$$
+
+$$
+\tilde z = z + 0.25\,s\odot\tanh\left[W_o\left(q+\sum_i\alpha_i h_i\right)+b_o\right].
+$$
+
+s 是该折训练样本内各海洋通道的均方根，下限为 0.001。输出层的权重和偏置从零开始，初始表示须与原始海洋表示逐位相同。该模块能分别改变 32 个通道，也允许通过空候选降低气象输入的影响。注意力分配只用于描述网络计算。
+
+| 模块 | 可训练实参数 | 用途 |
+|---|---:|---|
+| 海洋查询和增量投影 | 292 | 所有适配模型共有，单独对应 `ocean` |
+| 低频气压编码 | 100 | 3 × 8 个带符号模态的投影 |
+| 卫星 OLR 编码 | 120 | 局地卷积和分区特征投影 |
+| SOI 投影 | 8 | 单一站点指数的逐月表示 |
+| 逐日风编码 | 136 | 有效三日卷积响应的平均值与极大值 |
+| 盐度编码 | 90 | 表层盐度与垂向盐差的局地组织 |
+
+冻结的跨季主干含 75,219 个实参数。每个训练折的 `joint` 学习 520 个参数，`both` 学习 746 个参数。主比较同时改变输入和可训练容量。相同结构下的日序、遮蔽盐差、移位、均匀权重等对照可以进一步区分变化来源。
 
 ## 历史对照　逐月空间编码与时间建模
 
