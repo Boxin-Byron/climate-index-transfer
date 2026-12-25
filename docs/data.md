@@ -29,6 +29,8 @@ GODAS 的逐月距平均值在数值精度内接近零，原处理可能使用�
 
 ## 服务器准备
 
+联合模型的输入与早期指数核对分开管理。逐月气压场、卫星 OLR 和 SOI 使用[气象来源摘要](../results/nino34/source_audit.csv)。逐日纬向风与两层盐度使用[年度文件摘要](physical.sha256)与[输入质控汇总](../results/nino34/multimodal/qc.csv)。[数据许可和引用](../NOTICE.md)、[逐年下载命令](physical-sources.md)及[联合模型复现步骤](multimodal-run.md)分别列出。
+
 工作目录使用服务器的 `~/enso-research`。现有原始资料可直接复用。仅在缺失时运行 `python scripts/get_data.py --external`。下载脚本清除代理变量，禁用 curl 配置和代理，限制 HTTPS，直连失败即停止，不静默切换网络。首次准备避免并行运行下载脚本。原始资料在 `data/`，指数在 `targets/`，模型和逐年预测在 `runs/`。研究仓库保留中期小型结果及新实验汇总。
 
 原始 GODAS 标签名 `pr` 在此指单格指数，不能当成降水观测。研究季节降水和气温前须独立确定地区、资料、单位、基准期和滚动检验方案。

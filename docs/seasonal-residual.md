@@ -28,7 +28,7 @@ $$
 
 ## 复现与核验
 
-沿用[联合试验的输入及冻结主干](multimodal-run.md)。在计算节点上运行下列第一条命令，任务号和原试验一致，共 162 项。全部完成后再运行后两条。输出选择新目录。
+沿用[联合试验的输入及冻结主干](multimodal-run.md)。在计算节点上运行下列第一条命令，任务号和原试验一致，共 162 项。全部完成后再按顺序评分和核验。输出选择新目录。
 
 ```bash
 python -B scripts/seasonal_residual.py \
@@ -42,6 +42,8 @@ python -B validation/replay_seasonal_residual.py \
   --runs-root runs/residual-v1 --pooled runs/pooled-v1 --reference runs/lead-v1 \
   --fields runs/mm-fields-v1/fields.npz --physical-fields runs/physical-fields-v1/fields.npz \
   --scores runs/residual-scores-v1 --threads 1
+python -B validation/audit_residual_pairs.py \
+  --runs-root runs/residual-v1 --pooled-runs runs/mm-v1 --scores runs/residual-scores-v1
 ```
 
 分季参考文件包含拟合期与检验期，按月、按种子验摘要。重放每个检查点，核对 162 项任务、2,430 份网络状态、31,104 行预测和 208 行汇总指标。交互表的两套差值必须使用同一批重采样年份逐次相减，不能用两个区间的端点相减。
