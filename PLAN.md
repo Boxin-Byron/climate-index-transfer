@@ -1,6 +1,6 @@
 # Niño3.4 预测研究计划
 
-**执行状态**　六种组合的[冬季筛查](results/nino34/README.md)和 [FNO + Transformer 单架构的气象增量](results/nino34/fno_winter/README.md)已完成。下一阶段按[分时效与季节协议](docs/lead-season.md)检验，并在[补充检验](docs/feature-fusion.md)中将气象变量接入时间模块。输入长度附表和未见年代检验单列。
+**执行状态**　六种组合的[冬季筛查](results/nino34/README.md)和 FNO + Transformer 单架构的[标量订正](results/nino34/fno_winter/README.md)、[特征调制](results/nino34/fno_fusion/README.md)已完成。正在按[分时效与季节协议](docs/lead-season.md)检验。输入长度附表和未见年代检验单列。
 
 **主问题**　逐月提取海温空间特征时，哪种空间编码器与时间模型的组合能更准确地预测 Niño3.4？在相同海温输入的基础上，加入气压和卫星观测能额外改善多少？
 

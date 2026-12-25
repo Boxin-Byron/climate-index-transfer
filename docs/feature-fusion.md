@@ -1,5 +1,7 @@
 # 冬季单架构的补充检验　把气象信号接入时间模块之前
 
+[六组对照结果及独立复算](../results/nino34/fno_fusion/README.md) · [实现](../scripts/fno_feature_fusion.py)
+
 已有[冬季气象试验](../results/nino34/fno_winter/README.md)对标量预报做了线性订正。本补充方案在看到该结果后提出，先于补充训练和全矩阵评分固定。现在要检验气压或卫星信号能否改变 Transformer 读取每个月海洋特征的方式。这是探索性机制检验，不作为新的独立年代证据。
 
 ## 网络与时间
