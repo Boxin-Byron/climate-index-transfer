@@ -6,6 +6,10 @@ jobs:
   offline:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -29,6 +33,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_grid_aux.py' -v
           python -m unittest discover -s tests -p 'test_plot_grid.py' -v
           python -m unittest discover -s tests -p 'test_season_bands.py' -v
+          python -m unittest discover -s tests -p 'test_physical_fields.py' -v
           python -m unittest discover -s tests -p 'test_replay_auxiliary.py' -v
       - name: Verify sequence models on synthetic fields
         run: |
@@ -40,3 +45,5 @@ jobs:
           python -m unittest discover -s tests -p 'test_pooled_ocean.py' -v
           python -m unittest discover -s tests -p 'test_multimodal_fields.py' -v
           python -m unittest discover -s tests -p 'test_multimodal_model.py' -v
+          python -m unittest discover -s tests -p 'test_physical_model.py' -v
+          python -m unittest discover -s tests -p 'test_multimodal_train.py' -v

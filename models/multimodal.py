@@ -427,7 +427,12 @@ class FusionAdapter(nn.Module):
         olr: Optional[torch.Tensor],
         olr5: Optional[torch.Tensor],
         soi: Optional[torch.Tensor],
+        extra_tokens: Optional[Tuple[torch.Tensor, ...]] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if extra_tokens is not None and self.variant != "joint":
+            raise ValueError(
+                f"extra_tokens is only supported for variant 'joint', got {self.variant!r}"
+            )
         z = _validate_float_tensor(z, "z", ndim=3)
         if z.shape[0] < 1:
             raise ValueError(f"Batch size must be >= 1, got shape {tuple(z.shape)}")
@@ -462,6 +467,40 @@ class FusionAdapter(nn.Module):
             tag_soi = self.tag_soi.to(dtype=q.dtype, device=q.device)
             source_tokens.append(torch.tanh(soi_enc(soi_tensor)) + tag_soi)
 
+        if extra_tokens is not None:
+            if not isinstance(extra_tokens, tuple):
+                raise ValueError(
+                    f"Expected tuple for extra_tokens, got {type(extra_tokens).__name__}"
+                )
+            expected_token_shape = (batch_size, MONTHS, EMBED_DIM)
+            for idx, token in enumerate(extra_tokens):
+                if not isinstance(token, torch.Tensor):
+                    raise ValueError(
+                        f"Expected torch.Tensor for extra_tokens[{idx}], "
+                        f"got {type(token).__name__}"
+                    )
+                if not token.is_floating_point():
+                    raise ValueError(
+                        f"Expected floating-point tensor for extra_tokens[{idx}], "
+                        f"got dtype {token.dtype}"
+                    )
+                if token.ndim != 3 or tuple(token.shape) != expected_token_shape:
+                    raise ValueError(
+                        f"Expected extra_tokens[{idx}] shape {expected_token_shape}, "
+                        f"got {tuple(token.shape)}"
+                    )
+                if token.dtype != q.dtype:
+                    raise ValueError(
+                        f"Expected extra_tokens[{idx}] dtype {q.dtype}, got {token.dtype}"
+                    )
+                if token.device != q.device:
+                    raise ValueError(
+                        f"Expected extra_tokens[{idx}] device {q.device}, got {token.device}"
+                    )
+                if not bool(torch.isfinite(token).all().item()):
+                    raise ValueError(f"extra_tokens[{idx}] contains non-finite values")
+                source_tokens.append(token)
+
         null_token = torch.zeros_like(q)
         tokens = torch.stack(source_tokens + [null_token], dim=2)
         num_tokens = tokens.shape[2]
@@ -493,10 +532,11 @@ class FusionAdapter(nn.Module):
         olr5: Optional[torch.Tensor],
         soi: Optional[torch.Tensor],
         scale: torch.Tensor,
+        extra_tokens: Optional[Tuple[torch.Tensor, ...]] = None,
     ) -> torch.Tensor:
         """Apply the multimodal residual update to ocean state features ``z``."""
         scale = _validate_scale(scale)
-        _, _, h = self._compute_fusion(z, slp, olr, olr5, soi)
+        _, _, h = self._compute_fusion(z, slp, olr, olr5, soi, extra_tokens=extra_tokens)
         return z + RESIDUAL_SCALE * scale * torch.tanh(self.out_proj(h))
 
     def inspect_attention(
@@ -507,18 +547,29 @@ class FusionAdapter(nn.Module):
         olr5: Optional[torch.Tensor] = None,
         soi: Optional[torch.Tensor] = None,
         scale: Optional[torch.Tensor] = None,
+        extra_tokens: Optional[Tuple[torch.Tensor, ...]] = None,
     ) -> Dict[str, Any]:
         """Return token names and detached attention weights without caching state.
 
         For ``*5`` variants (``joint5``, ``shared5``, ``separate5``, ``swapped5``),
         the logical token name ``"olr"`` corresponds to the ``olr5`` input tensor.
+        When ``extra_tokens`` is non-empty on ``joint``, names ``"extra_0"``, ...
+        are inserted after existing source tokens and before ``"null"``.
         """
         if scale is not None:
             _validate_scale(scale)
         with torch.no_grad():
-            _, attn, _ = self._compute_fusion(z, slp, olr, olr5, soi)
+            _, attn, _ = self._compute_fusion(z, slp, olr, olr5, soi, extra_tokens=extra_tokens)
+        if extra_tokens:
+            token_names = (
+                self.token_names[:-1]
+                + tuple(f"extra_{i}" for i in range(len(extra_tokens)))
+                + (self.token_names[-1],)
+            )
+        else:
+            token_names = self.token_names
         return {
-            "token_names": self.token_names,
+            "token_names": token_names,
             "weights": attn.detach().clone(),
         }
 

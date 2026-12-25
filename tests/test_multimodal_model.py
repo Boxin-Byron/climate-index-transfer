@@ -1087,6 +1087,129 @@ class TestMultimodalModel(unittest.TestCase):
                 msg=f"separate5 parameter {key!r} failed to diverge after SGD steps",
             )
 
+    def test_extra_tokens_contract_validation_and_invariance(self) -> None:
+        inputs = _make_inputs(batch_size=3, seed=105)
+        z = inputs["z"]
+        slp = inputs["slp"]
+        olr = inputs["olr"]
+        olr5 = inputs["olr5"]
+        soi = inputs["soi"]
+        scale = inputs["scale"]
+
+        # extra_tokens=None, omitted, and () on joint are bit-for-bit identical.
+        joint = FusionAdapter("joint", init_seed=41)
+        _perturb_out_proj(joint, seed=505)
+
+        out_omitted = joint(z, slp, olr, None, soi, scale)
+        out_none = joint(z, slp, olr, None, soi, scale, extra_tokens=None)
+        out_empty = joint(z, slp, olr, None, soi, scale, extra_tokens=())
+        self.assertTrue(torch.equal(out_omitted, out_none))
+        self.assertTrue(torch.equal(out_omitted, out_empty))
+        self.assertTrue(torch.equal(out_omitted.view(torch.int32), out_none.view(torch.int32)))
+        self.assertTrue(torch.equal(out_omitted.view(torch.int32), out_empty.view(torch.int32)))
+
+        info_omitted = joint.inspect_attention(z, slp, olr, None, soi, scale)
+        info_none = joint.inspect_attention(z, slp, olr, None, soi, scale, extra_tokens=None)
+        info_empty = joint.inspect_attention(z, slp, olr, None, soi, scale, extra_tokens=())
+        self.assertEqual(info_omitted["token_names"], ("slp", "olr", "soi", "null"))
+        self.assertEqual(info_none["token_names"], ("slp", "olr", "soi", "null"))
+        self.assertEqual(info_empty["token_names"], ("slp", "olr", "soi", "null"))
+        self.assertTrue(torch.equal(info_omitted["weights"], info_none["weights"]))
+        self.assertTrue(torch.equal(info_omitted["weights"], info_empty["weights"]))
+
+        # Non-None extra_tokens (including ()) rejected on every variant != "joint".
+        tok_valid = torch.zeros(3, 3, 4, dtype=z.dtype)
+        for variant in VARIANTS:
+            if variant == "joint":
+                continue
+            model = FusionAdapter(variant, init_seed=41)
+            for bad_extra in ((), (tok_valid,)):
+                with self.assertRaises(ValueError, msg=f"{variant} forward accepted extra_tokens"):
+                    model(z, slp, olr, olr5, soi, scale, extra_tokens=bad_extra)
+                with self.assertRaises(ValueError, msg=f"{variant} inspect accepted extra_tokens"):
+                    model.inspect_attention(z, slp, olr, olr5, soi, scale, extra_tokens=bad_extra)
+
+        # Validation errors on "joint".
+        invalid_extras = (
+            [tok_valid],
+            tok_valid,
+            (torch.zeros(2, 3, 4, dtype=z.dtype),),
+            (torch.zeros(3, 2, 4, dtype=z.dtype),),
+            (torch.zeros(3, 3, 3, dtype=z.dtype),),
+            (torch.zeros(3, 4, dtype=z.dtype),),
+            (torch.zeros(3, 3, 4, dtype=torch.int64),),
+            (torch.zeros(3, 3, 4, dtype=torch.float64),),
+            (torch.full((3, 3, 4), float("nan"), dtype=z.dtype),),
+            (torch.full((3, 3, 4), float("inf"), dtype=z.dtype),),
+        )
+        for bad_extra in invalid_extras:
+            with self.assertRaises(ValueError):
+                joint(z, slp, olr, None, soi, scale, extra_tokens=bad_extra)  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                joint.inspect_attention(
+                    z, slp, olr, None, soi, scale, extra_tokens=bad_extra  # type: ignore[arg-type]
+                )
+
+        # Valid 1-token and 2-token tuples: manual attention match, inspect contract, autograd.
+        gen = torch.Generator()
+        gen.manual_seed(606)
+        tok0 = torch.randn(3, 3, 4, generator=gen, dtype=z.dtype)
+        tok1 = torch.randn(3, 3, 4, generator=gen, dtype=z.dtype)
+
+        q = torch.tanh(joint.query_proj(F.layer_norm(z, (32,))))
+        t_slp = torch.tanh(joint.slp_encoder(slp)) + joint.tag_slp
+        t_olr = torch.tanh(joint.olr_encoder(olr)) + joint.tag_olr
+        t_soi = torch.tanh(joint.soi_encoder(soi)) + joint.tag_soi
+        null_tok = torch.zeros_like(q)
+
+        before_dict = set(joint.__dict__.keys())
+        before_bufs = {name for name, _ in joint.named_buffers()}
+        before_mods = {name for name, _ in joint.named_modules()}
+
+        for extras, expected_names in (
+            ((tok0,), ("slp", "olr", "soi", "extra_0", "null")),
+            ((tok0, tok1), ("slp", "olr", "soi", "extra_0", "extra_1", "null")),
+        ):
+            req_extras = tuple(t.detach().clone().requires_grad_(True) for t in extras)
+            joint.zero_grad()
+            out = joint(z, slp, olr, None, soi, scale, extra_tokens=req_extras)
+
+            tokens = torch.stack([t_slp, t_olr, t_soi] + list(extras) + [null_tok], dim=2)
+            logits = torch.einsum("ntd,ntkd->ntk", q, tokens) / (4.0 ** 0.5)
+            attn = F.softmax(logits, dim=-1)
+            h = q + torch.einsum("ntk,ntkd->ntd", attn, tokens)
+            expected_out = z + 0.25 * scale * torch.tanh(joint.out_proj(h))
+            self.assertTrue(torch.allclose(out, expected_out, atol=1e-6, rtol=1e-6))
+
+            info = joint.inspect_attention(z, slp, olr, None, soi, scale, extra_tokens=req_extras)
+            self.assertEqual(info["token_names"], expected_names)
+            self.assertEqual(info["token_names"][-1], "null")
+            weights = info["weights"]
+            self.assertFalse(weights.requires_grad)
+            self.assertIsNone(weights.grad_fn)
+            self.assertEqual(tuple(weights.shape), (3, 3, len(expected_names)))
+            self.assertTrue(torch.allclose(weights, attn, atol=1e-6, rtol=1e-6))
+            self.assertTrue(
+                torch.allclose(weights.sum(dim=-1), torch.ones(3, 3), atol=1e-6, rtol=1e-6)
+            )
+            self.assertEqual(joint.token_names, ("slp", "olr", "soi", "null"))
+            self.assertEqual(set(joint.__dict__.keys()), before_dict)
+            self.assertEqual({name for name, _ in joint.named_buffers()}, before_bufs)
+            self.assertEqual({name for name, _ in joint.named_modules()}, before_mods)
+
+            (out ** 2).mean().backward()
+            for idx, tok_req in enumerate(req_extras):
+                self.assertIsNotNone(tok_req.grad, msg=f"extra_{idx} grad is None")
+                self.assertTrue(
+                    torch.isfinite(tok_req.grad).all(),
+                    msg=f"extra_{idx} grad is non-finite",
+                )
+                self.assertGreater(
+                    tok_req.grad.abs().sum().item(),
+                    0.0,
+                    msg=f"extra_{idx} grad is zero",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
