@@ -4,7 +4,7 @@
 
 ## 当前问题　时效和季节如何改变预报技巧
 
-[研究设计](long-lead-design.md) · [复现顺序](long-lead-run.md) · [共享模型结构图](../models/README.md)
+[研究设计](long-lead-design.md) · [文献与机制解释](interpretation.md) · [复现顺序](long-lead-run.md) · [共享模型结构图](../models/README.md)
 
 | 问题 | 方法与输出 |
 |---|---|

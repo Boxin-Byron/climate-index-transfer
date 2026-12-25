@@ -8,7 +8,7 @@
 
 目标是预报赤道中东太平洋未来一个季节的海表温度距平。项目先复核 [Ham 等（2019）](https://doi.org/10.1038/s41586-019-1559-7) 的 CNN，再使用 FNO 逐月提取海洋空间特征，由 Transformer 建模时间变化。研究重点是预报技巧如何随时效和季节变化，以及哪些物理信息能进一步改善预测。
 
-[长时效研究设计](docs/long-lead-design.md) · [共享架构](models/README.md) · [实验复现](docs/long-lead-run.md) · [实验索引](docs/experiments.md)
+[长时效研究设计](docs/long-lead-design.md) · [文献与机制解释](docs/interpretation.md) · [共享架构](models/README.md) · [实验复现](docs/long-lead-run.md) · [实验索引](docs/experiments.md)
 
 | 问题 | 已完成的诊断 |
 |---|---|
