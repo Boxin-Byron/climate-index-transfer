@@ -53,6 +53,11 @@ Conventions
       and key only; no paths are ever printed).
     * Aggregate rows ("2-23" in grid_aux leads.csv), the "zero" method and all
       *negctrl* experiments are never plotted.
+    * Synthetic provenance: if a proper subset (not all) of --ocean, --atm,
+      --winter contains .synthetic-plot-input, plot_grid.py rejects the run
+      with PlotDataError before loading CSVs or writing outputs.  If all three
+      contain it, all three PNGs display a top "SYNTHETIC TEST DATA" banner;
+      if none contain it, normal behavior is unchanged.
 """
 import argparse
 import csv
@@ -77,6 +82,10 @@ from matplotlib.patches import Rectangle  # noqa: E402
 
 FIGURE_FILES = ("lead_skill.png", "season_skill.png", "predictors.png")
 DPI = 200
+SYNTHETIC_MARKER = ".synthetic-plot-input"
+SYNTHETIC_BANNER = "SYNTHETIC TEST DATA"
+_BANNER_BG = "#B00020"
+_BANNER_EDGE = "#6E0014"
 
 ALL_LEADS = tuple(range(1, 24))
 MIX_LEADS = tuple(range(2, 24))  # 3-month-target leads
@@ -210,6 +219,28 @@ def _need_dir(path, role):
     if not path.is_dir():
         raise PlotDataError("%s directory '%s' not found" % (role, path.name))
     return path
+
+
+def _has_synthetic_marker(directory):
+    return os.path.lexists(str(Path(directory) / SYNTHETIC_MARKER))
+
+
+def check_synthetic_inputs(ocean_dir, atm_dir, winter_dir):
+    """Return True if all three dirs are marked synthetic, False if none are.
+
+    Raises PlotDataError (without leaking paths) if only a subset is marked.
+    """
+    roles = (("ocean", ocean_dir), ("atmosphere", atm_dir), ("winter", winter_dir))
+    status = [(role, _has_synthetic_marker(d)) for role, d in roles]
+    marked = [role for role, is_marked in status if is_marked]
+    unmarked = [role for role, is_marked in status if not is_marked]
+    if marked and unmarked:
+        raise PlotDataError(
+            "mixed synthetic and unmarked inputs are forbidden "
+            "(marker %s present in: %s; absent in: %s)"
+            % (SYNTHETIC_MARKER, ", ".join(marked), ", ".join(unmarked))
+        )
+    return bool(marked)
 
 
 # ------------------------------------------------------------------ loaders ---
@@ -502,6 +533,22 @@ def _footnote(fig, lines, fontsize=7.0):
              linespacing=1.25)
 
 
+def _add_synthetic_banner(fig):
+    """Place a prominent top banner above y=1 so it never occludes the plot."""
+    y = 1.0 + 0.18 / fig.get_figheight()
+    fig.text(
+        0.5, y, "  %s  " % SYNTHETIC_BANNER,
+        ha="center", va="bottom",
+        fontsize=10.5, fontweight="bold", color="white",
+        bbox={
+            "boxstyle": "square,pad=0.35",
+            "facecolor": _BANNER_BG,
+            "edgecolor": _BANNER_EDGE,
+            "linewidth": 1.2,
+        },
+    )
+
+
 def _save(fig, out_path):
     fig.savefig(str(out_path), dpi=DPI, bbox_inches="tight", pad_inches=0.12,
                 metadata={"Software": None})
@@ -553,7 +600,7 @@ def lead_footnotes(ocean_leads):
     return notes
 
 
-def plot_lead_skill(ocean_leads, out_path):
+def plot_lead_skill(ocean_leads, out_path, synthetic=False):
     """Fig. 1: r (top) and RMSE (bottom) versus lead, equal-weight 12-season means."""
     with plt.rc_context(_rc_params()):
         fig = plt.figure(figsize=(7.2, 6.0), constrained_layout=True)
@@ -586,6 +633,8 @@ def plot_lead_skill(ocean_leads, out_path):
             ax_r.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0,
                         frameon=False, title="Method", handlelength=2.6, labelspacing=0.8)
             _footnote(fig, lead_footnotes(ocean_leads))
+            if synthetic:
+                _add_synthetic_banner(fig)
             _save(fig, out_path)
         finally:
             plt.close(fig)
@@ -707,7 +756,7 @@ def season_footnotes(cells, overlay):
     return notes
 
 
-def plot_season_skill(cells, overlay, out_path):
+def plot_season_skill(cells, overlay, out_path, synthetic=False):
     """Fig. 2: r of FNO fine-tuned (left) and delta-r versus Ham CNN (right), leads 2..23."""
     post = cells["post"]
     delta = cell_delta_r(cells)
@@ -733,6 +782,8 @@ def plot_season_skill(cells, overlay, out_path):
             cb_d.set_label("\u0394r = r(FNO fine-tuned) \u2212 r(Ham CNN)\n"
                            "positive (blue): FNO higher; negative (red): Ham higher")
             _footnote(fig, season_footnotes(cells, overlay))
+            if synthetic:
+                _add_synthetic_banner(fig)
             _save(fig, out_path)
         finally:
             plt.close(fig)
@@ -797,7 +848,7 @@ def predictor_footnotes(atm, winter_rows):
     return notes
 
 
-def plot_predictors(winter_rows, atm, out_path):
+def plot_predictors(winter_rows, atm, out_path, synthetic=False):
     """Fig. 3: (a) DJF lead-7 forest plot of rmse_diff vs B0_raw; (b) delta_raw versus lead."""
     with plt.rc_context(_rc_params()):
         fig = plt.figure(figsize=(7.2, 8.2), constrained_layout=True)
@@ -831,6 +882,8 @@ def plot_predictors(winter_rows, atm, out_path):
                         frameon=False, title="Added predictors", handlelength=2.6,
                         labelspacing=0.7)
             _footnote(fig, predictor_footnotes(atm, winter_rows))
+            if synthetic:
+                _add_synthetic_banner(fig)
             _save(fig, out_path)
         finally:
             plt.close(fig)
@@ -858,6 +911,10 @@ def main(argv=None):
     ocean = _need_dir(args.ocean, "ocean")
     atm_dir = _need_dir(args.atm, "atmosphere")
     winter_dir = _need_dir(args.winter, "winter")
+    synthetic = check_synthetic_inputs(ocean, atm_dir, winter_dir)
+    if synthetic:
+        _note("all inputs marked synthetic (%s); stamping figures with %s"
+              % (SYNTHETIC_MARKER, SYNTHETIC_BANNER))
 
     # Validate every input before anything is rendered.
     ocean_leads = load_ocean_leads(ocean / "leads.csv")
@@ -876,9 +933,9 @@ def main(argv=None):
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            plot_lead_skill(ocean_leads, tmp / FIGURE_FILES[0])
-            plot_season_skill(cells, overlay, tmp / FIGURE_FILES[1])
-            plot_predictors(winter_rows, atm, tmp / FIGURE_FILES[2])
+            plot_lead_skill(ocean_leads, tmp / FIGURE_FILES[0], synthetic=synthetic)
+            plot_season_skill(cells, overlay, tmp / FIGURE_FILES[1], synthetic=synthetic)
+            plot_predictors(winter_rows, atm, tmp / FIGURE_FILES[2], synthetic=synthetic)
         if caught:
             _note("%d warning(s) from the plotting libraries were suppressed" % len(caught))
         for fname in FIGURE_FILES:
