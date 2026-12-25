@@ -13,6 +13,7 @@
 | 问题 | 已完成的诊断 |
 |---|---|
 | 跨春是否是原模型独有的困难 | [同一时效与同一目标的对照](results/nino34/calendar/README.md)分别检查时间跨度与起报月份。提前 2–9 个月，原逐格 FNO 和存档 CNN 跨春的平均相关降幅分别为 0.139 和 0.133。 |
+| 过拟合从何时开始 | [CMIP5 内部留出检验](results/nino34/member_holdout/README.md)发现，原 FNO 从第 8 轮预训练到第 24 轮，提前 15 与 22 个月的平均误差在 18 段模拟的未见年份中全部升高。[微调阶段](results/nino34/transfer_curve/README.md)单独检验。 |
 | 长期预报是否还保留海洋热状态 | [冻结表征的线性探针](results/nino34/memory_probes/README.md)显示，2–6 个月与 19–23 个月模型的时间向量重建当期 T300 的相关分别为 0.778 与 0.482。 |
 | 季节和跨海盆相互作用有何影响 | [原版 XRO 算子核对](results/nino34/xro/README.md) · [改变动力系数与起报初值](results/nino34/seasonal_dynamics/README.md)。同一算子中切断跨组耦合会损害短期技巧，并降低长期误差。 |
 

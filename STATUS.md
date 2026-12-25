@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+[CMIP5 留出检验](results/nino34/member_holdout/README.md)比较 3、7、15、22 个月的 4 季预报。第 8 至 24 轮预训练，原 FNO 在已见成员留出年份的误差增量随时效从 0.0122 增至 0.0669 ℃。提前 15 与 22 月的平均误差增量，在随机失活对照中约缩小一半。
+
 [微调强度与迁移](results/nino34/anchored/README.md)已复算 48 份权重、6 个参数中点和 4 项同时区间。XRO 约束预训练后仅用标签更新 50 步，提前 13–23 个月的 GODAS 平均 RMSE 为 0.7994 ℃。继续到第 620 步为 0.8810 ℃，差值的单项区间跨零。这个早期快照引出了[统一步数对照](docs/matched-steps.md)，按探索性结果报告。
 
 [门控融合](results/nino34/routed/README.md)已核对 21 个微调任务、42 份权重和两套十折训练预报。GODAS 上，提前 13–23 个月的动态混合相对无门控对照平均 RMSE 增加 0.0015 ℃，区间跨零。已按同一检验窗口绘制[三个模型的季节矩阵和误差差值](results/nino34/season_interaction/figures/season_landscape.png)。
