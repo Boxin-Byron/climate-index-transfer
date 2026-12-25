@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+[季节差异的同时检验](results/nino34/season_interaction/README.md)使用相同目标首年和提前量，合并前的 3,625 条记录全部与扩展表一致。共享模型中 `both` 和 `xro` 的 18 份状态已逐一复算。针对预训练与微调分数之间的反转，另设[迁移诊断](docs/transfer-drift.md)，单独记录其后验性质。
+
 [微调留段检验](results/nino34/transfer_curve/README.md)在 792 项任务上保存并重放了 4,752 份权重。13–23 个月的留段验证 RMSE 从第 0 轮的 0.8650 ℃ 降到第 10 轮的 0.7173 ℃，训练到 20 轮则回升到 0.7721 ℃。继续微调出现过拟合。该结果不足以说明旧模型在第 10 轮已过拟合。
 
 已完成[固定特征重建](results/nino34/memory_probes/README.md)与[十态振子原版核验](results/nino34/xro/README.md)。核对 23 套算子，原版与独立实现的确定性轨迹最大绝对差低于 10⁻¹³ ℃。[振子的季节干预](results/nino34/seasonal_dynamics/README.md)显示，去掉跨组线性连接对 2–6 与 13–23 个月的方向相反。据此增加门控融合探索，保留原来三个主比较。运行步骤见[复现说明](docs/long-lead-run.md)。

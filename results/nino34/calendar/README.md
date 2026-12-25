@@ -39,6 +39,8 @@ DJF 和 AMJ 的 FNO 绝对误差相差约 0.054 ℃，冬季的观测标准差�
 
 [固定时效比较](spring_within_lead.csv) · [固定目标季的起报变化](spring_transitions.csv)
 
+[季节相似度与同时区间](../season_interaction/README.md)进一步检验了提前 7 个月的冬季和 AMJ 反转，以及把所有时效一起考虑时，结论还剩下多少支持。
+
 ## 3　长时效的误差来自哪里
 
 ![相关、振幅及其对应的误差分解](figures/long_errors.png)
