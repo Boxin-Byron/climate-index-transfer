@@ -1,9 +1,7 @@
 cff-version: 1.2.0
-message: "Please cite this repository and the upstream works listed in NOTICE.md."
-title: "Climate Index Transfer: Seasonal hindcasts of ENSO, ATL3, TNA and IOD"
+message: "Please cite the exact repository revision used and the upstream works listed in NOTICE.md."
+title: "Climate Index Transfer — Ocean heat memory and seasonal Niño3.4 hindcasts"
 type: software
-version: "0.1.0"
-date-released: "2026-12-24"
 authors:
   - name: "Boxin-Byron"
 repository-code: "https://github.com/Boxin-Byron/climate-index-transfer"
@@ -12,3 +10,5 @@ keywords:
   - climate indices
   - seasonal prediction
   - ENSO
+  - Niño3.4
+  - upper-ocean temperature
