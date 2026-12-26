@@ -1,8 +1,10 @@
 # Niño3.4 季节预报研究计划
 
+[长时效研究结论与限制](docs/long-lead-findings.md) · [全部试验](docs/experiments.md) · [预训练长度与随机失活的补充设计](docs/pretraining-duration.md)
+
 **当前问题**　[长时效与季节差异的验证方案](docs/long-lead-design.md)检验微调过拟合、海洋记忆的可读性、预报尺度和季节差异，比较逐格模型与全年共享的多时效模型。引入十态 XRO 的确定性分量，并用两态、线性与零距平目标区分动力约束和一般的收缩效应。
 
-**新增的后验问题**　首批共享模型的 XRO 权重独立重放通过之后，发现同一套预训练权重在两个验证环境中的迁移方向相反。追加[保护预训练表征的实验](docs/transfer-drift.md)，区分梯度更新次数、物理软目标与可训练层的影响。保留原主比较及全部分支。另通过[九组统一步数](docs/matched-steps.md)和[预训练时长与正则化对照](docs/pretraining-duration.md)检验架构收益是否依赖优化安排。
+**新增的后验问题**　首批共享模型的 XRO 权重独立重放通过之后，发现同一套预训练权重在两个验证环境中的迁移方向相反。追加[保护预训练表征的实验](docs/transfer-drift.md)，区分梯度更新次数、物理软目标与可训练层的影响。保留原主比较及全部分支。另通过[九组统一步数](docs/matched-steps.md)和[预训练时长与正则化对照](results/nino34/duration/README.md)检验架构收益是否依赖优化安排。
 
 [共享时效的主比较](results/nino34/horizon/README.md)、[模拟成员和年份的留出检验](results/nino34/member_holdout/README.md)与[更新次数对照](results/nino34/matched_steps/README.md)已完成独立核验。相关、误差和相对于外部参照的差值全部保留。
 

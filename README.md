@@ -8,16 +8,21 @@
 
 目标是预报赤道中东太平洋未来一个季节的海表温度距平。项目先复核 [Ham 等（2019）](https://doi.org/10.1038/s41586-019-1559-7) 的 CNN，再使用 FNO 逐月提取海洋空间特征，由 Transformer 建模时间变化。研究重点是预报技巧如何随时效和季节变化，以及哪些物理信息能进一步改善预测。
 
-[长时效研究设计](docs/long-lead-design.md) · [文献与机制解释](docs/interpretation.md) · [共享架构](models/README.md) · [实验复现](docs/long-lead-run.md) · [实验索引](docs/experiments.md)
+[研究结论与证据](docs/long-lead-findings.md) · [研究设计](docs/long-lead-design.md) · [文献与机制解释](docs/interpretation.md) · [共享架构](models/README.md) · [实验复现](docs/long-lead-run.md) · [实验索引](docs/experiments.md)
+
+**长时效误差可以在不更换网络的情况下明显降低。** 在 1984–2017 年的 132 个提前量和目标季组合上，将 CMIP5 预训练从 24 轮缩短到 8 轮，提前 13–23 个月的平均 RMSE 从 0.8781 降至 0.7999 ℃。128 格的误差下降。[两因素对照](results/nino34/duration/README.md)还给出了随机失活的增量和同时区间。
+
+[原定 XRO 共享模型](results/nino34/horizon/README.md)完整微调后为 0.8794 ℃。[XRO 预训练后只用标签更新 50 步](results/nino34/matched_steps/README.md)的探索性方案为 0.7994 ℃，同期 Ham 存档 CNN 为 0.7958 ℃。后两项误差点估计接近，尚不足以证明等效。
 
 | 问题 | 已完成的诊断 |
 |---|---|
 | 跨春是否是原模型独有的困难 | [同一时效与同一目标的对照](results/nino34/calendar/README.md)分别检查时间跨度与起报月份。提前 2–9 个月，原逐格 FNO 和存档 CNN 跨春的平均相关降幅分别为 0.139 和 0.133。 |
-| 过拟合从何时开始 | [CMIP5 内部留出检验](results/nino34/member_holdout/README.md)发现，原 FNO 从第 8 轮预训练到第 24 轮，提前 15 与 22 个月的平均误差在 18 段模拟的未见年份中全部升高。[微调阶段](results/nino34/transfer_curve/README.md)单独检验。 |
+| 哪个训练阶段出现过拟合 | [CMIP5 内部留出检验](results/nino34/member_holdout/README.md)发现，原 FNO 从第 8 轮预训练到第 24 轮，提前 15 与 22 个月的平均误差在 18 段模拟的未见年份中全部升高。[微调阶段](results/nino34/transfer_curve/README.md)单独检验。 |
+| CNN 是否在相同训练安排下仍有优势 | [五种架构对照](results/nino34/lead_controls/README.md)发现，同一训练程序下 C30H30 与原 FNO 的误差差值区间包含零。[集合规模检验](results/nino34/size_control/README.md)比较了 3 和 40 个成员。 |
 | 长期预报是否还保留海洋热状态 | [冻结表征的线性探针](results/nino34/memory_probes/README.md)显示，2–6 个月与 19–23 个月模型的时间向量重建当期 T300 的相关分别为 0.778 与 0.482。 |
 | 季节和跨海盆相互作用有何影响 | [原版 XRO 算子核对](results/nino34/xro/README.md) · [改变动力系数与起报初值](results/nino34/seasonal_dynamics/README.md)。同一算子中切断跨组耦合会损害短期技巧，并降低长期误差。 |
 
-![原逐格 FNO 与 Ham 存档 CNN 的相关和归一化误差](results/nino34/calendar/figures/seasonality.png)
+![不同提前量和目标季的技巧及物理约束的配对检验](results/nino34/matched_steps/figures/matched_transfer.png)
 
 ## 海气联合预测与原始时效比较
 
