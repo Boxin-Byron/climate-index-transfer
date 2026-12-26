@@ -1,0 +1,85 @@
+{
+  "schema_version": "phase0_coverage_v1",
+  "scope": "historical_descriptive_coverage_only",
+  "formal_pass_issued": false,
+  "note": "Historical cell-table descriptive coverage only; formal decisions require per-year raw forecast values and all remaining validation gates.",
+  "xro_early_full_264_available": false,
+  "thresholds_full_264": {
+    "n_leads": 22,
+    "n_seasons": 12,
+    "n_cells": 264,
+    "joint_win_leads_min": 20,
+    "joint_win_seasons_min": 11,
+    "joint_win_cells_min": 212,
+    "global_joint_improved_required": true
+  },
+  "inputs": [
+    {
+      "relative_path": "grid/cells.csv",
+      "sha256": "063ffafae19e70d45aee3c9df0e5d2e2150e8c8d149f622b7127a918ba6f9bc7",
+      "valid": true
+    },
+    {
+      "relative_path": "duration/cells.csv",
+      "sha256": "cf1df62225b278d2d6867a5d62a1ea363aaf782d13450115a5ffe38141ce049f",
+      "valid": true
+    },
+    {
+      "relative_path": "horizon/godas_cells.csv",
+      "sha256": "d039936ad78fc85f5a61a1237523d80e2fb5faaec2e44d98279972ceb0f6f11a",
+      "valid": true
+    }
+  ],
+  "cross_table_consistency": {
+    "abs_tol": 1e-12,
+    "valid": true,
+    "checked_pairs": [
+      {
+        "pair": "ham_grid_vs_horizon",
+        "lhs": "grid/cells.csv:ham",
+        "rhs": "horizon/godas_cells.csv:ham/ref",
+        "lead_range": "2-23",
+        "n_cells": 264,
+        "max_abs_diff_r": 0.0,
+        "max_abs_diff_rmse": 0.0,
+        "valid": true
+      },
+      {
+        "pair": "ham_grid_vs_duration",
+        "lhs": "grid/cells.csv:ham",
+        "rhs": "duration/cells.csv:ham/ref",
+        "lead_range": "13-23",
+        "n_cells": 132,
+        "max_abs_diff_r": 0.0,
+        "max_abs_diff_rmse": 0.0,
+        "valid": true
+      },
+      {
+        "pair": "original_model_grid_vs_horizon",
+        "lhs": "grid/cells.csv:post",
+        "rhs": "horizon/godas_cells.csv:old/post",
+        "lead_range": "2-23",
+        "n_cells": 264,
+        "max_abs_diff_r": 0.0,
+        "max_abs_diff_rmse": 0.0,
+        "valid": true
+      },
+      {
+        "pair": "original_model_grid_vs_duration",
+        "lhs": "grid/cells.csv:post",
+        "rhs": "duration/cells.csv:plain24/ft",
+        "lead_range": "13-23",
+        "n_cells": 132,
+        "max_abs_diff_r": 0.0,
+        "max_abs_diff_rmse": 0.0,
+        "valid": true
+      }
+    ]
+  },
+  "comparisons_valid": true,
+  "comparison_count": 7,
+  "outputs": {
+    "coverage_csv": "coverage.csv",
+    "audit_json": "audit.json"
+  }
+}
