@@ -69,6 +69,22 @@ python -B -m ocean.replay --stage selection --root "$RUN"
 
 `develop` 为每个随机种子单独保存第 4、8、12 轮的模拟预训练检查点。SODA 每个检查点重开优化器，开发验证使用同一段历史。开发任务可在相同版本、配置和资料下从已写完的轮次加 `--resume` 恢复。若在开发期微调中断，重新执行该任务的微调。保留失败记录，禁止覆盖完成的作业。
 
+### 补充检查微调是否过拟合
+
+这一项在开发期增加，独立于选型和晋级。为避免拟合损失中的随机失活和滚动平均干扰判断，按原随机轨迹重放 SODA 微调。在每个检查点用同一组固定权重、关闭随机失活，分别计算拟合期和验证期逐格 RMSE。重放必须逐点复现原验证预报。详见[复核定义](VERIFICATION.md)。
+
+```bash
+for model in "${models[@]}"; do
+  for seed in 42 43 44 45 46; do
+    python -B -m ocean.learning replay --root "$RUN" --data data \
+      --model "$model" --seed "$seed" --threads 4
+  done
+done
+python -B -m ocean.learning summarize --root "$RUN" --out "$RUN/learning_summary.csv"
+```
+
+每组单初值重放只依赖该组完成的开发文件。汇总要求选型已经确定，所有入表模型和初值重放齐全。各列的标准差描述五次初始化的离散程度，不能代表年代抽样误差。
+
 ### 最终拟合和历史回报
 
 ```bash
