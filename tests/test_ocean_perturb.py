@@ -715,6 +715,373 @@ class TestRegionWeightsDiagnostics(unittest.TestCase):
         self.assertAlmostEqual(res_err["dry_max_abs"], 0.05, places=12)
         self.assertAlmostEqual(res_err["gather_sum_max_abs_err"], 0.05, places=12)
 
+    def test_float32_uniform_overshoot_1728_cells_and_write_groups(self) -> None:
+        h, w = 24, 72
+        n_cells = h * w
+        self.assertEqual(n_cells, 1728)
+        b, t = 2, 3
+        wet_all = np.ones((b, 2, h, w), dtype=bool)
+        g_val = np.float32(1.0 / float(n_cells))
+        expected_g_err = abs(float(n_cells) * float(g_val) - 1.0)
+        self.assertGreater(expected_g_err, 1e-9)
+
+        write_cases = (
+            (7, np.float32(1.0 / 7.0)),
+            (8, np.nextafter(np.float32(1.0 / 8.0), np.float32(1.0))),
+        )
+        for k, w_val in write_cases:
+            with self.subTest(k=k):
+                expected_w_err = abs(float(k) * float(w_val) - 1.0)
+                self.assertGreater(expected_w_err, 1e-8)
+
+                g_f32 = np.full((b, t, k, h, w), g_val, dtype=np.float32)
+                w_f32 = np.full((b, t, k, h, w), w_val, dtype=np.float32)
+                acc = perturb.RegionWeightsAccumulator()
+                acc.update(g_f32, w_f32, wet_all)
+                res = acc.finalize()
+
+                self.assertEqual(res["n_valid_cells"], 1728)
+                self.assertEqual(res["n_groups"], k)
+                self.assertEqual(res["dry_max_abs"], 0.0)
+                self.assertGreater(res["gather_sum_max_abs_err"], 1e-9)
+                self.assertAlmostEqual(res["gather_sum_max_abs_err"], expected_g_err, places=14)
+                self.assertGreater(res["write_sum_max_abs_err"], 1e-8)
+                self.assertAlmostEqual(res["write_sum_max_abs_err"], expected_w_err, places=14)
+
+                log_n = math.log(float(n_cells))
+                log_k = math.log(float(k))
+                self.assertLessEqual(res["gather_spatial_entropy_mean"], log_n)
+                self.assertGreaterEqual(res["gather_spatial_entropy_mean"], log_n - 1e-12)
+                self.assertLessEqual(res["gather_spatial_entropy_norm_mean"], 1.0)
+                self.assertGreaterEqual(res["gather_spatial_entropy_norm_mean"], 1.0 - 1e-12)
+                self.assertLessEqual(res["gather_effective_cells_ratio_mean"], 1.0)
+                self.assertGreaterEqual(res["gather_effective_cells_ratio_mean"], 1.0 - 1e-12)
+
+                self.assertLessEqual(res["write_group_entropy_mean"], log_k)
+                self.assertGreaterEqual(res["write_group_entropy_mean"], log_k - 1e-12)
+                self.assertLessEqual(res["write_group_entropy_norm_mean"], 1.0)
+                self.assertGreaterEqual(res["write_group_entropy_norm_mean"], 1.0 - 1e-12)
+                self.assertLessEqual(res["write_coverage_entropy_mean"], log_k)
+                self.assertGreaterEqual(res["write_coverage_entropy_mean"], log_k - 1e-12)
+                self.assertLessEqual(res["write_coverage_entropy_norm_mean"], 1.0)
+                self.assertGreaterEqual(res["write_coverage_entropy_norm_mean"], 1.0 - 1e-12)
+                self.assertLessEqual(res["write_effective_groups_mean"], float(k))
+                self.assertGreaterEqual(res["write_effective_groups_mean"], float(k) - 1e-12)
+
+    def test_mixed_land_ocean_float32_bounds_and_raw_errors(self) -> None:
+        lat, lon = _make_synthetic_grid()
+        wet = _make_synthetic_wet(lat, lon)  # [1, 2, 24, 72]
+        wet_any = wet[0, 0] | wet[0, 1]
+        valid_flat = np.flatnonzero(wet_any.ravel())
+        dry_flat = np.flatnonzero((~wet_any).ravel())
+        n_valid = int(valid_flat.size)
+        self.assertGreater(dry_flat.size, 1)
+
+        b, t, k, h, w = 2, 3, 7, 24, 72
+        m = h * w
+        wet_b = np.repeat(wet, b, axis=0)
+        g_val = np.nextafter(np.float32(1.0 / float(n_valid)), np.float32(1.0))
+        w_val = np.float32(1.0 / float(k))
+        expected_g_err = abs(float(n_valid) * float(g_val) - 1.0)
+        expected_w_err = abs(float(k) * float(w_val) - 1.0)
+        self.assertGreater(expected_g_err, 0.0)
+        self.assertGreater(expected_w_err, 1e-8)
+
+        g_clean = np.zeros((b, t, k, m), dtype=np.float32)
+        w_clean = np.zeros((b, t, k, m), dtype=np.float32)
+        g_clean[:, :, :, valid_flat] = g_val
+        w_clean[:, :, :, valid_flat] = w_val
+
+        acc_clean = perturb.RegionWeightsAccumulator()
+        acc_clean.update(g_clean.reshape(b, t, k, h, w), w_clean.reshape(b, t, k, h, w), wet_b)
+        res_clean = acc_clean.finalize()
+
+        self.assertEqual(res_clean["n_valid_cells"], n_valid)
+        self.assertEqual(res_clean["dry_max_abs"], 0.0)
+        self.assertAlmostEqual(res_clean["gather_sum_max_abs_err"], expected_g_err, places=14)
+        self.assertAlmostEqual(res_clean["write_sum_max_abs_err"], expected_w_err, places=14)
+        self.assertLessEqual(res_clean["gather_spatial_entropy_mean"], math.log(float(n_valid)))
+        self.assertLessEqual(res_clean["gather_spatial_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res_clean["gather_spatial_entropy_norm_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_clean["gather_effective_cells_ratio_mean"], 1.0)
+        self.assertGreaterEqual(res_clean["gather_effective_cells_ratio_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_clean["write_group_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res_clean["write_group_entropy_norm_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_clean["write_coverage_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res_clean["write_coverage_entropy_norm_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_clean["write_effective_groups_mean"], float(k))
+        self.assertGreaterEqual(res_clean["write_effective_groups_mean"], float(k) - 1e-12)
+
+        # Controlled dry-cell leakage in gather (0.05) and write (0.07) must be recorded raw
+        # while excluded from re-normalized entropies, cosines, and write_sum_max_abs_err.
+        g_leak = g_clean.copy()
+        w_leak = w_clean.copy()
+        g_leak_val = np.float32(0.05)
+        w_leak_val = np.float32(0.07)
+        g_leak[0, 0, 0, dry_flat[0]] = g_leak_val
+        w_leak[0, 0, 1, dry_flat[1]] = w_leak_val
+
+        acc_leak = perturb.RegionWeightsAccumulator()
+        acc_leak.update(g_leak.reshape(b, t, k, h, w), w_leak.reshape(b, t, k, h, w), wet_b)
+        res_leak = acc_leak.finalize()
+
+        self.assertAlmostEqual(res_leak["dry_max_abs"], float(w_leak_val), places=12)
+        expected_g_leak_err = abs(float(n_valid) * float(g_val) + float(g_leak_val) - 1.0)
+        self.assertAlmostEqual(res_leak["gather_sum_max_abs_err"], expected_g_leak_err, places=12)
+        self.assertAlmostEqual(res_leak["write_sum_max_abs_err"], expected_w_err, places=12)
+        self.assertAlmostEqual(res_leak["gather_pairwise_cosine_mean"], 1.0, places=12)
+        self.assertAlmostEqual(res_leak["write_pairwise_cosine_mean"], 1.0, places=12)
+        self.assertAlmostEqual(res_leak["gather_sample_to_mean_cosine_mean"], 1.0, places=12)
+        self.assertLessEqual(res_leak["gather_spatial_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res_leak["gather_spatial_entropy_norm_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_leak["gather_effective_cells_ratio_mean"], 1.0)
+        self.assertGreaterEqual(res_leak["gather_effective_cells_ratio_mean"], 1.0 - 1e-12)
+        self.assertLessEqual(res_leak["write_effective_groups_mean"], float(k))
+        self.assertGreaterEqual(res_leak["write_effective_groups_mean"], float(k) - 1e-12)
+
+    def test_nonuniform_float32_matches_renormalized_reference(self) -> None:
+        b, t, k, h, w = 2, 2, 4, 4, 6
+        m = h * w
+        wet = np.ones((b, 2, h, w), dtype=bool)
+        wet[:, :, 0, :4] = False
+        wet_flat = wet[0, 0].ravel()
+        valid_flat = np.flatnonzero(wet_flat)
+        n_valid = int(valid_flat.size)
+        self.assertEqual(n_valid, 20)
+
+        g_raw = np.zeros((b, t, k, m), dtype=np.float32)
+        w_raw = np.zeros((b, t, k, m), dtype=np.float32)
+        base_profile = np.exp(-0.35 * np.arange(n_valid, dtype=np.float64))
+        for i in range(b):
+            for grp in range(k):
+                rolled = np.roll(base_profile, i * 5 + grp * 3)
+                vals = (rolled / np.sum(rolled) * (1.0 + 1e-6)).astype(np.float32)
+                row = np.zeros((m,), dtype=np.float32)
+                row[valid_flat] = vals
+                g_raw[i, :, grp, :] = row[None, :]
+
+        w_pat_a = (np.array([0.60, 0.25, 0.10, 0.05], dtype=np.float64) * (1.0 + 1e-6)).astype(
+            np.float32
+        )
+        w_pat_b = (np.array([0.50, 0.30, 0.15, 0.05], dtype=np.float64) * (1.0 + 1e-6)).astype(
+            np.float32
+        )
+        for i in range(b):
+            for ft in range(t):
+                for pos, cell_idx in enumerate(valid_flat):
+                    w_raw[i, ft, :, cell_idx] = w_pat_a if (pos + i + ft) % 2 == 0 else w_pat_b
+
+        acc = perturb.RegionWeightsAccumulator()
+        acc.update(g_raw.reshape(b, t, k, h, w), w_raw.reshape(b, t, k, h, w), wet)
+        res = acc.finalize()
+
+        # Raw sum errors must reflect the float32 drift without being zeroed
+        expected_g_sum_err = float(np.max(np.abs(np.sum(g_raw.astype(np.float64), axis=-1) - 1.0)))
+        expected_w_sum_err = float(
+            np.max(np.abs(np.sum(w_raw.astype(np.float64), axis=2)[:, :, valid_flat] - 1.0))
+        )
+        self.assertGreater(expected_g_sum_err, 5e-7)
+        self.assertGreater(expected_w_sum_err, 5e-7)
+        self.assertAlmostEqual(res["gather_sum_max_abs_err"], expected_g_sum_err, places=14)
+        self.assertAlmostEqual(res["write_sum_max_abs_err"], expected_w_sum_err, places=14)
+        self.assertEqual(res["dry_max_abs"], 0.0)
+
+        # Peaked non-uniform distributions stay strictly below maximum normalized entropy
+        self.assertLess(res["gather_spatial_entropy_norm_mean"], 1.0)
+        self.assertLess(res["gather_effective_cells_ratio_mean"], 1.0)
+        self.assertLess(res["write_group_entropy_norm_mean"], 1.0)
+        self.assertLess(res["write_coverage_entropy_norm_mean"], 1.0)
+        self.assertLess(res["write_effective_groups_mean"], float(k))
+
+        # Independent float64 re-normalized analytical reference
+        g_ref = g_raw.astype(np.float64)
+        g_ref[:, :, :, ~wet_flat] = 0.0
+        g_ref = g_ref / np.sum(g_ref, axis=-1, keepdims=True)
+        w_ref = w_raw.astype(np.float64)
+        w_ref[:, :, :, ~wet_flat] = 0.0
+        w_ref_sum = np.sum(w_ref, axis=2, keepdims=True)
+        w_ref = np.divide(w_ref, w_ref_sum, out=np.zeros_like(w_ref), where=w_ref_sum > 0.0)
+
+        log_n = math.log(float(n_valid))
+        log_k = math.log(float(k))
+        g_safe = np.where(g_ref > 0.0, g_ref, 1.0)
+        h_spatial_ref = -np.sum(np.where(g_ref > 0.0, g_ref * np.log(g_safe), 0.0), axis=-1)
+        w_safe = np.where(w_ref > 0.0, w_ref, 1.0)
+        h_cell_ref = -np.sum(np.where(w_ref > 0.0, w_ref * np.log(w_safe), 0.0), axis=2)
+        p_k_ref = np.sum(w_ref, axis=-1)
+        p_k_ref = p_k_ref / np.sum(p_k_ref, axis=-1, keepdims=True)
+        h_cov_ref = -np.sum(p_k_ref * np.log(p_k_ref), axis=-1)
+
+        iu, ju = np.triu_indices(k, k=1)
+        g_u_ref = g_ref / np.linalg.norm(g_ref, axis=-1, keepdims=True)
+        w_u_ref = w_ref / np.linalg.norm(w_ref, axis=-1, keepdims=True)
+        g_off_ref = np.einsum("btkm,btlm->btkl", g_u_ref, g_u_ref)[:, :, iu, ju]
+        w_off_ref = np.einsum("btkm,btlm->btkl", w_u_ref, w_u_ref)[:, :, iu, ju]
+        mean_g_ref = np.mean(g_ref, axis=0)
+        mean_gu_ref = np.mean(g_u_ref, axis=0)
+        mu_u_ref = mean_g_ref / np.linalg.norm(mean_g_ref, axis=-1, keepdims=True)
+
+        self.assertAlmostEqual(
+            res["gather_pairwise_cosine_mean"], float(np.mean(np.mean(g_off_ref, axis=-1))), places=12
+        )
+        self.assertAlmostEqual(
+            res["gather_pairwise_cosine_max_mean"],
+            float(np.mean(np.max(g_off_ref, axis=-1))),
+            places=12,
+        )
+        self.assertAlmostEqual(
+            res["write_pairwise_cosine_mean"], float(np.mean(np.mean(w_off_ref, axis=-1))), places=12
+        )
+        self.assertAlmostEqual(
+            res["gather_sample_to_mean_cosine_mean"],
+            float(np.mean(np.sum(mean_gu_ref * mu_u_ref, axis=-1))),
+            places=12,
+        )
+        self.assertAlmostEqual(
+            res["gather_spatial_entropy_mean"], float(np.mean(h_spatial_ref)), places=12
+        )
+        self.assertAlmostEqual(
+            res["gather_spatial_entropy_norm_mean"], float(np.mean(h_spatial_ref / log_n)), places=12
+        )
+        self.assertAlmostEqual(
+            res["gather_effective_cells_ratio_mean"],
+            float(np.mean(np.exp(h_spatial_ref) / float(n_valid))),
+            places=12,
+        )
+        self.assertAlmostEqual(
+            res["write_group_entropy_mean"], float(np.mean(h_cell_ref[:, :, valid_flat])), places=12
+        )
+        self.assertAlmostEqual(
+            res["write_group_entropy_norm_mean"],
+            float(np.mean(h_cell_ref[:, :, valid_flat]) / log_k),
+            places=12,
+        )
+        self.assertAlmostEqual(
+            res["write_coverage_entropy_mean"], float(np.mean(h_cov_ref)), places=12
+        )
+        self.assertAlmostEqual(
+            res["write_coverage_entropy_norm_mean"], float(np.mean(h_cov_ref) / log_k), places=12
+        )
+        self.assertAlmostEqual(
+            res["write_effective_groups_mean"], float(np.mean(np.exp(h_cov_ref))), places=12
+        )
+
+    def test_zero_sum_groups_and_cells_are_finite_and_bounded(self) -> None:
+        b, t, k, h, w = 2, 2, 4, 4, 5
+        m = h * w
+        wet = np.ones((b, 2, h, w), dtype=bool)
+        wet[:, :, 0, :2] = False
+        valid_flat = np.flatnonzero(wet[0, 0].ravel())
+        n_valid = int(valid_flat.size)
+
+        g = np.zeros((b, t, k, m), dtype=np.float32)
+        w_arr = np.zeros((b, t, k, m), dtype=np.float32)
+        g[:, :, :, valid_flat] = np.float32(1.0 / float(n_valid))
+        w_arr[:, :, :, valid_flat] = np.float32(1.0 / float(k))
+
+        # Zero-sum group across all samples/frames (exercises mu_norm == 0.0), single-frame zero group,
+        # single valid cell zero-sum write, and all-zero write frame.
+        g[:, :, 1, :] = 0.0
+        g[0, 0, 0, :] = 0.0
+        w_arr[0, 0, :, valid_flat[0]] = 0.0
+        w_arr[0, 1, :, :] = 0.0
+
+        acc = perturb.RegionWeightsAccumulator()
+        acc.update(g.reshape(b, t, k, h, w), w_arr.reshape(b, t, k, h, w), wet)
+        res = acc.finalize()
+
+        for key, val in res.items():
+            self.assertIsInstance(val, (int, float), msg=f"{key}={val!r}")
+            self.assertFalse(isinstance(val, bool), msg=f"{key} is bool")
+            self.assertTrue(math.isfinite(float(val)), msg=f"{key} non-finite: {val!r}")
+
+        self.assertAlmostEqual(res["gather_sum_max_abs_err"], 1.0, places=12)
+        self.assertAlmostEqual(res["write_sum_max_abs_err"], 1.0, places=12)
+        self.assertEqual(res["dry_max_abs"], 0.0)
+        for cos_key in (
+            "gather_pairwise_cosine_mean",
+            "gather_pairwise_cosine_max_mean",
+            "write_pairwise_cosine_mean",
+            "gather_sample_to_mean_cosine_mean",
+        ):
+            self.assertGreaterEqual(res[cos_key], -1.0)
+            self.assertLessEqual(res[cos_key], 1.0)
+        self.assertGreaterEqual(res["gather_spatial_entropy_mean"], 0.0)
+        self.assertLessEqual(res["gather_spatial_entropy_mean"], math.log(float(n_valid)))
+        self.assertGreaterEqual(res["gather_spatial_entropy_norm_mean"], 0.0)
+        self.assertLessEqual(res["gather_spatial_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res["gather_effective_cells_ratio_mean"], 0.0)
+        self.assertLessEqual(res["gather_effective_cells_ratio_mean"], 1.0)
+        self.assertGreaterEqual(res["write_group_entropy_mean"], 0.0)
+        self.assertLessEqual(res["write_group_entropy_mean"], math.log(float(k)))
+        self.assertGreaterEqual(res["write_group_entropy_norm_mean"], 0.0)
+        self.assertLessEqual(res["write_group_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res["write_coverage_entropy_mean"], 0.0)
+        self.assertLessEqual(res["write_coverage_entropy_mean"], math.log(float(k)))
+        self.assertGreaterEqual(res["write_coverage_entropy_norm_mean"], 0.0)
+        self.assertLessEqual(res["write_coverage_entropy_norm_mean"], 1.0)
+        self.assertGreaterEqual(res["write_effective_groups_mean"], 1.0)
+        self.assertLessEqual(res["write_effective_groups_mean"], float(k))
+
+        # Single active group on half of valid cells (other half zero-sum) must re-normalize p_k
+        # to [1, 0, 0, 0] giving zero coverage entropy and effective groups == 1.0.
+        w_half = np.zeros((b, t, k, m), dtype=np.float32)
+        w_half[:, :, 0, valid_flat[: n_valid // 2]] = 1.0
+        g_ok = np.zeros((b, t, k, m), dtype=np.float32)
+        g_ok[:, :, :, valid_flat] = np.float32(1.0 / float(n_valid))
+        acc_half = perturb.RegionWeightsAccumulator()
+        acc_half.update(g_ok.reshape(b, t, k, h, w), w_half.reshape(b, t, k, h, w), wet)
+        res_half = acc_half.finalize()
+        self.assertAlmostEqual(res_half["write_sum_max_abs_err"], 1.0, places=12)
+        self.assertAlmostEqual(res_half["write_coverage_entropy_mean"], 0.0, places=12)
+        self.assertAlmostEqual(res_half["write_coverage_entropy_norm_mean"], 0.0, places=12)
+        self.assertAlmostEqual(res_half["write_effective_groups_mean"], 1.0, places=12)
+
+    def test_finalize_contains_all_release_required_keys_and_bounds(self) -> None:
+        import ocean.release as release
+
+        b, t, k, h, w = 2, release.MONTHS_FIXED, release.EXPECTED_NUM_REGIONS, 24, 72
+        wet = np.ones((b, 2, h, w), dtype=bool)
+        g_val = np.float32(1.0 / float(h * w))
+        w_val = np.nextafter(np.float32(1.0 / float(k)), np.float32(1.0))
+
+        acc = perturb.RegionWeightsAccumulator()
+        acc.update(
+            np.full((b, t, k, h, w), g_val, dtype=np.float32),
+            np.full((b, t, k, h, w), w_val, dtype=np.float32),
+            wet,
+        )
+        res = acc.finalize()
+
+        dim_keys = ("n_samples", "n_frames", "n_groups", "n_valid_cells")
+        for dk in dim_keys:
+            self.assertIn(dk, res)
+            self.assertIsInstance(res[dk], int)
+            self.assertFalse(isinstance(res[dk], bool))
+            self.assertGreaterEqual(res[dk], 1)
+        self.assertEqual(res["n_frames"], release.MONTHS_FIXED)
+        self.assertEqual(res["n_groups"], release.EXPECTED_NUM_REGIONS)
+        self.assertGreaterEqual(res["n_valid_cells"], 2)
+
+        for mk in release.REGION_METRICS:
+            self.assertIn(mk, res)
+            val = res[mk]
+            self.assertIsInstance(val, (int, float))
+            self.assertFalse(isinstance(val, bool))
+            fval = float(val)
+            self.assertTrue(math.isfinite(fval))
+            if mk in ("gather_pairwise_cosine_mean", "gather_sample_to_mean_cosine_mean"):
+                self.assertGreaterEqual(fval, -1.0)
+                self.assertLessEqual(fval, 1.0)
+            elif mk == "gather_effective_cells_ratio_mean":
+                self.assertGreaterEqual(fval, 0.0)
+                self.assertLessEqual(fval, 1.0)
+            elif mk == "write_effective_groups_mean":
+                self.assertGreaterEqual(fval, 1.0)
+                self.assertLessEqual(fval, float(k))
+            else:
+                self.assertGreaterEqual(fval, 0.0)
+
 
 @unittest.skipUnless(np is not None and torch is not None, "numpy and torch are required")
 class TestInferenceIsolation(unittest.TestCase):

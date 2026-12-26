@@ -868,6 +868,7 @@ class RegionWeightsAccumulator:
         self._n_groups: Optional[int] = None
         self._n_cells: Optional[int] = None
         self._n_valid_cells: Optional[int] = None
+        self._n_valid_max: int = 0
 
         self._total_bt: int = 0
         self._gather_cos_sum: float = 0.0
@@ -962,10 +963,17 @@ class RegionWeightsAccumulator:
         if w_sum_err > self._write_sum_max_abs_err:
             self._write_sum_max_abs_err = w_sum_err
 
-        # Valid-masked vectors
+        # Valid-masked vectors re-normalized in float64 strictly for similarity & entropy statistics
+        # (raw dry/normalization error metrics above remain untouched).
         wet_mask_f = wet_flat[:, None, None, :].astype(np.float64)
         g_valid = g_flat * wet_mask_f
         w_valid = w_flat * wet_mask_f
+
+        g_sum = np.sum(g_valid, axis=-1, keepdims=True)
+        g_valid = np.divide(g_valid, g_sum, out=np.zeros_like(g_valid), where=g_sum > 0.0)
+
+        w_sum = np.sum(w_valid, axis=2, keepdims=True)
+        w_valid = np.divide(w_valid, w_sum, out=np.zeros_like(w_valid), where=w_sum > 0.0)
 
         # Pairwise cosine similarities between groups k < k'
         iu, ju = np.triu_indices(k, k=1)
@@ -987,37 +995,45 @@ class RegionWeightsAccumulator:
         g_pos = g_valid > 0.0
         g_log = np.zeros_like(g_valid)
         g_log[g_pos] = np.log(g_valid[g_pos])
-        h_spatial = np.maximum(-np.sum(g_valid * g_log, axis=-1), 0.0)  # [b, T, K]
         n_valid_f = n_valid_b.astype(np.float64)
         log_n_valid = np.log(n_valid_f)[:, None, None]
+        h_spatial = np.clip(-np.sum(g_valid * g_log, axis=-1), 0.0, log_n_valid)  # [b, T, K]
         self._gather_entropy_sum += float(np.sum(h_spatial))
-        self._gather_entropy_norm_sum += float(np.sum(h_spatial / log_n_valid))
+        self._gather_entropy_norm_sum += float(
+            np.sum(np.clip(h_spatial / log_n_valid, 0.0, 1.0))
+        )
         self._gather_eff_cells_ratio_sum += float(
-            np.sum(np.exp(h_spatial) / n_valid_f[:, None, None])
+            np.sum(np.clip(np.exp(h_spatial) / n_valid_f[:, None, None], 0.0, 1.0))
         )
 
         # Write group entropy per valid cell over groups K
         w_pos = w_valid > 0.0
         w_log = np.zeros_like(w_valid)
         w_log[w_pos] = np.log(w_valid[w_pos])
-        h_cell = np.maximum(-np.sum(w_valid * w_log, axis=2), 0.0)  # [b, T, M]
+        log_k = math.log(float(k))
+        h_cell = np.clip(-np.sum(w_valid * w_log, axis=2), 0.0, log_k)  # [b, T, M]
         h_cell_bt = np.sum(h_cell * wet_flat[:, None, :], axis=-1) / n_valid_f[:, None]
         self._write_group_entropy_sum += float(np.sum(h_cell_bt))
 
-        # Write coverage entropy over per-group spatial mean shares
-        p_k = np.sum(w_valid, axis=-1) / n_valid_f[:, None, None]  # [b, T, K]
+        # Write coverage entropy over per-group spatial mean shares (re-normalized in float64)
+        p_raw = np.sum(w_valid, axis=-1)  # [b, T, K]
+        p_sum = np.sum(p_raw, axis=-1, keepdims=True)
+        p_k = np.divide(p_raw, p_sum, out=np.zeros_like(p_raw), where=p_sum > 0.0)
         p_pos = p_k > 0.0
         p_log = np.zeros_like(p_k)
         p_log[p_pos] = np.log(p_k[p_pos])
-        h_cov = np.maximum(-np.sum(p_k * p_log, axis=-1), 0.0)  # [b, T]
+        h_cov = np.clip(-np.sum(p_k * p_log, axis=-1), 0.0, log_k)  # [b, T]
         self._write_cov_entropy_sum += float(np.sum(h_cov))
-        self._write_eff_groups_sum += float(np.sum(np.exp(h_cov)))
+        self._write_eff_groups_sum += float(np.sum(np.clip(np.exp(h_cov), 1.0, float(k))))
 
         # Streaming sums for sample-to-dataset-mean cosine
         assert self._sum_gather is not None and self._sum_unit_gather is not None
         self._sum_gather += np.sum(g_valid, axis=0)
         self._sum_unit_gather += np.sum(g_unit, axis=0)
 
+        n_valid_batch_max = int(np.max(n_valid_b))
+        if n_valid_batch_max > self._n_valid_max:
+            self._n_valid_max = n_valid_batch_max
         self._n_samples += int(b)
         self._total_bt += int(b * t)
 
@@ -1030,6 +1046,7 @@ class RegionWeightsAccumulator:
             or self._n_frames is None
             or self._n_groups is None
             or self._n_valid_cells is None
+            or self._n_valid_max < 2
             or self._sum_gather is None
             or self._sum_unit_gather is None
         ):
@@ -1037,7 +1054,9 @@ class RegionWeightsAccumulator:
 
         bt = float(self._total_bt)
         btk = float(self._total_bt * self._n_groups)
-        log_k = math.log(float(self._n_groups))
+        n_groups_f = float(self._n_groups)
+        log_k = math.log(n_groups_f)
+        log_n_valid_max = math.log(float(self._n_valid_max))
 
         mean_gather = self._sum_gather / float(self._n_samples)
         mean_unit = self._sum_unit_gather / float(self._n_samples)
@@ -1047,26 +1066,40 @@ class RegionWeightsAccumulator:
         )
         sample_to_mean_cos = np.clip(np.sum(mean_unit * mu_unit, axis=-1), -1.0, 1.0)
 
-        write_group_ent_mean = self._write_group_entropy_sum / bt
-        write_cov_ent_mean = self._write_cov_entropy_sum / bt
+        gather_ent_mean = float(np.clip(self._gather_entropy_sum / btk, 0.0, log_n_valid_max))
+        gather_ent_norm_mean = float(np.clip(self._gather_entropy_norm_sum / btk, 0.0, 1.0))
+        gather_eff_cells_ratio_mean = float(
+            np.clip(self._gather_eff_cells_ratio_sum / btk, 0.0, 1.0)
+        )
+        write_group_ent_mean = float(np.clip(self._write_group_entropy_sum / bt, 0.0, log_k))
+        write_cov_ent_mean = float(np.clip(self._write_cov_entropy_sum / bt, 0.0, log_k))
+        write_group_ent_norm_mean = float(np.clip(write_group_ent_mean / log_k, 0.0, 1.0))
+        write_cov_ent_norm_mean = float(np.clip(write_cov_ent_mean / log_k, 0.0, 1.0))
+        write_eff_groups_mean = float(
+            np.clip(self._write_eff_groups_sum / bt, 1.0, n_groups_f)
+        )
 
         result: Dict[str, Any] = {
             "n_samples": int(self._n_samples),
             "n_frames": int(self._n_frames),
             "n_groups": int(self._n_groups),
             "n_valid_cells": int(self._n_valid_cells),
-            "gather_pairwise_cosine_mean": float(self._gather_cos_sum / bt),
-            "gather_pairwise_cosine_max_mean": float(self._gather_cos_max_sum / bt),
-            "write_pairwise_cosine_mean": float(self._write_cos_sum / bt),
-            "gather_spatial_entropy_mean": float(self._gather_entropy_sum / btk),
-            "gather_spatial_entropy_norm_mean": float(self._gather_entropy_norm_sum / btk),
-            "gather_effective_cells_ratio_mean": float(self._gather_eff_cells_ratio_sum / btk),
-            "write_group_entropy_mean": float(write_group_ent_mean),
-            "write_group_entropy_norm_mean": float(write_group_ent_mean / log_k),
-            "write_coverage_entropy_mean": float(write_cov_ent_mean),
-            "write_coverage_entropy_norm_mean": float(write_cov_ent_mean / log_k),
-            "write_effective_groups_mean": float(self._write_eff_groups_sum / bt),
-            "gather_sample_to_mean_cosine_mean": float(np.mean(sample_to_mean_cos)),
+            "gather_pairwise_cosine_mean": float(np.clip(self._gather_cos_sum / bt, -1.0, 1.0)),
+            "gather_pairwise_cosine_max_mean": float(
+                np.clip(self._gather_cos_max_sum / bt, -1.0, 1.0)
+            ),
+            "write_pairwise_cosine_mean": float(np.clip(self._write_cos_sum / bt, -1.0, 1.0)),
+            "gather_spatial_entropy_mean": gather_ent_mean,
+            "gather_spatial_entropy_norm_mean": gather_ent_norm_mean,
+            "gather_effective_cells_ratio_mean": gather_eff_cells_ratio_mean,
+            "write_group_entropy_mean": write_group_ent_mean,
+            "write_group_entropy_norm_mean": write_group_ent_norm_mean,
+            "write_coverage_entropy_mean": write_cov_ent_mean,
+            "write_coverage_entropy_norm_mean": write_cov_ent_norm_mean,
+            "write_effective_groups_mean": write_eff_groups_mean,
+            "gather_sample_to_mean_cosine_mean": float(
+                np.clip(np.mean(sample_to_mean_cos), -1.0, 1.0)
+            ),
             "gather_sum_max_abs_err": float(self._gather_sum_max_abs_err),
             "write_sum_max_abs_err": float(self._write_sum_max_abs_err),
             "dry_max_abs": float(self._dry_max_abs),
