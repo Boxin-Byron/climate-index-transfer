@@ -851,7 +851,10 @@ class TestRegionWeightsDiagnostics(unittest.TestCase):
 
         g_raw = np.zeros((b, t, k, m), dtype=np.float32)
         w_raw = np.zeros((b, t, k, m), dtype=np.float32)
-        base_profile = np.exp(-0.35 * np.arange(n_valid, dtype=np.float64))
+        base_profile = np.array(
+            [math.pow(math.e, -0.35 * float(idx)) for idx in range(n_valid)],
+            dtype=np.float64,
+        )
         for i in range(b):
             for grp in range(k):
                 rolled = np.roll(base_profile, i * 5 + grp * 3)
@@ -945,7 +948,16 @@ class TestRegionWeightsDiagnostics(unittest.TestCase):
         )
         self.assertAlmostEqual(
             res["gather_effective_cells_ratio_mean"],
-            float(np.mean(np.exp(h_spatial_ref) / float(n_valid))),
+            float(
+                np.mean(
+                    np.fromiter(
+                        (math.pow(math.e, float(v)) for v in h_spatial_ref.flat),
+                        dtype=np.float64,
+                        count=h_spatial_ref.size,
+                    ).reshape(h_spatial_ref.shape)
+                    / float(n_valid)
+                )
+            ),
             places=12,
         )
         self.assertAlmostEqual(
@@ -963,7 +975,17 @@ class TestRegionWeightsDiagnostics(unittest.TestCase):
             res["write_coverage_entropy_norm_mean"], float(np.mean(h_cov_ref) / log_k), places=12
         )
         self.assertAlmostEqual(
-            res["write_effective_groups_mean"], float(np.mean(np.exp(h_cov_ref))), places=12
+            res["write_effective_groups_mean"],
+            float(
+                np.mean(
+                    np.fromiter(
+                        (math.pow(math.e, float(v)) for v in h_cov_ref.flat),
+                        dtype=np.float64,
+                        count=h_cov_ref.size,
+                    ).reshape(h_cov_ref.shape)
+                )
+            ),
+            places=12,
         )
 
     def test_zero_sum_groups_and_cells_are_finite_and_bounded(self) -> None:
@@ -1081,6 +1103,52 @@ class TestRegionWeightsDiagnostics(unittest.TestCase):
                 self.assertLessEqual(fval, float(k))
             else:
                 self.assertGreaterEqual(fval, 0.0)
+
+
+@unittest.skipUnless(np is not None and torch is not None, "numpy and torch are required")
+class TestRegionWeightsFftSafety(unittest.TestCase):
+    """Regression test: RegionWeightsAccumulator must not corrupt subsequent first-call rfft2."""
+
+    def test_region_weights_before_first_rfft2_is_finite_and_exact(self) -> None:
+        b, t, k, h, w = 1, 3, 8, 24, 72
+        wet = np.ones((b, 2, h, w), dtype=bool)
+        g = np.full((b, t, k, h, w), np.float32(1.0 / float(h * w)), dtype=np.float32)
+        w_arr = np.full((b, t, k, h, w), np.float32(1.0 / float(k)), dtype=np.float32)
+
+        acc = perturb.RegionWeightsAccumulator()
+        acc.update(g, w_arr, wet)
+        res = acc.finalize()
+        self.assertEqual(res["n_samples"], 1)
+        self.assertEqual(res["n_frames"], 3)
+        self.assertEqual(res["n_groups"], 8)
+
+        # Immediately invoke torch.fft.rfft2 once with no intermediate exp/fft calls.
+        const_val = 1.5
+        x_fft = torch.full((12, 8, 32, 72), const_val, dtype=torch.float32)
+        out = torch.fft.rfft2(x_fft)
+
+        self.assertEqual(tuple(out.shape), (12, 8, 32, 37))
+        self.assertTrue(bool(torch.isfinite(out.real).all().item()))
+        self.assertTrue(bool(torch.isfinite(out.imag).all().item()))
+
+        expected_dc = const_val * 32.0 * 72.0  # exact dyadic float32: 3456.0
+        # 1 float32 ULP at 3456.0 is 2**-12 (~2.44e-4); atol=1e-3 is ~2.9e-7 relative.
+        dc = out[:, :, 0, 0]
+        self.assertTrue(
+            torch.allclose(dc.real, torch.full_like(dc.real, expected_dc), rtol=0.0, atol=1e-3)
+        )
+        self.assertTrue(torch.allclose(dc.imag, torch.zeros_like(dc.imag), rtol=0.0, atol=1e-3))
+
+        non_dc_mask = torch.ones((32, 37), dtype=torch.bool)
+        non_dc_mask[0, 0] = False
+        non_dc = out[:, :, non_dc_mask]
+        self.assertEqual(tuple(non_dc.shape), (12, 8, 32 * 37 - 1))
+        self.assertTrue(
+            torch.allclose(non_dc.real, torch.zeros_like(non_dc.real), rtol=0.0, atol=1e-3)
+        )
+        self.assertTrue(
+            torch.allclose(non_dc.imag, torch.zeros_like(non_dc.imag), rtol=0.0, atol=1e-3)
+        )
 
 
 @unittest.skipUnless(np is not None and torch is not None, "numpy and torch are required")

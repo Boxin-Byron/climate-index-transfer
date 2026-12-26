@@ -859,6 +859,20 @@ def swap_basin_fields(
     return np.ascontiguousarray(swapped, dtype=np.float32)
 
 
+def _scalar_exp_array(arr: Any) -> np.ndarray:
+    """Compute elementwise float64 exp via scalar math.exp.
+
+    Avoids NumPy 1.21.5 short-array np.exp interacting with MKL AVX512 state
+    and corrupting a subsequent first-call torch.fft.rfft2 on CPU (PyTorch 2.6).
+    """
+    import numpy as np
+
+    a = np.asarray(arr, dtype=np.float64)
+    return np.fromiter(
+        (math.exp(float(v)) for v in a.flat), dtype=np.float64, count=a.size
+    ).reshape(a.shape)
+
+
 class RegionWeightsAccumulator:
     """Streaming scalar aggregation-collapse diagnostics for B/S region_weights."""
 
@@ -1003,7 +1017,7 @@ class RegionWeightsAccumulator:
             np.sum(np.clip(h_spatial / log_n_valid, 0.0, 1.0))
         )
         self._gather_eff_cells_ratio_sum += float(
-            np.sum(np.clip(np.exp(h_spatial) / n_valid_f[:, None, None], 0.0, 1.0))
+            np.sum(np.clip(_scalar_exp_array(h_spatial) / n_valid_f[:, None, None], 0.0, 1.0))
         )
 
         # Write group entropy per valid cell over groups K
@@ -1024,7 +1038,9 @@ class RegionWeightsAccumulator:
         p_log[p_pos] = np.log(p_k[p_pos])
         h_cov = np.clip(-np.sum(p_k * p_log, axis=-1), 0.0, log_k)  # [b, T]
         self._write_cov_entropy_sum += float(np.sum(h_cov))
-        self._write_eff_groups_sum += float(np.sum(np.clip(np.exp(h_cov), 1.0, float(k))))
+        self._write_eff_groups_sum += float(
+            np.sum(np.clip(_scalar_exp_array(h_cov), 1.0, float(k)))
+        )
 
         # Streaming sums for sample-to-dataset-mean cosine
         assert self._sum_gather is not None and self._sum_unit_gather is not None
