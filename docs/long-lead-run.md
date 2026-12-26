@@ -206,7 +206,27 @@ python validation/replay_matched_steps.py --runs-root "$root/matched" --horizon 
 
 独立重放需覆盖 108 份微调状态。在两个检验时期，`xro` 的两个快照均应重现第 7 节 `labels`。不含物理预训练约束的五个配置的微调末步应与第 4 节一致。按资料和比较族分别核算 112 项配对及其区间。
 
-## 9　可公开的输出
+## 9　补齐预训练长度与随机失活的两因素对照
+
+本节只需对每个长时效和目标季的每个种子运行一次训练脚本。按[两因素方案](pretraining-duration.md)，396 个任务都计算 `plain08` 和 `drop08`，只有原架构对照未覆盖的七个时效需要补 `drop24`。训练阶段不加载旧预测。汇总阶段从第 3 节架构对照、原矩阵补入已有的 24 轮预测，从第 5、7 节读取四格复现参照和 XRO 的 50 步预报。
+
+~~~bash
+for i in {432..827}; do
+  python scripts/train_duration.py --task-id "$i" --data data --out-root "$root/duration"
+done
+inputs=(--runs-root "$root/duration" --original "$old" --controls "$root/controls"
+        --size "$root/size" --grid "$grid" --anchored "$root/anchored" --horizon "$root/horizon")
+python scripts/score_duration.py "${inputs[@]}" --out "$root/duration-scores"
+python validation/replay_duration.py --kind stats "${inputs[@]}" --scores "$root/duration-scores"
+for i in {0..7}; do
+  python validation/replay_duration.py --kind weights --data data --runs-root "$root/duration" \
+    --part "$i" --parts 8
+done
+~~~
+
+检查原始逐格 CMIP5 训练误差的前八轮、随机失活组的共同前八轮和四格复现实验的逐年预报。完整验收要求核对四张汇总表、全部 272 项配对与分片合计 2,088 份新增权重。
+
+## 10　可公开的输出
 
 只发布已复核的汇总表、图和实现。中间目录中的逐年预报、源文件、权重、原始字段和日志均留在计算环境。若重新训练产生不同结果，应明确新批次和代码版本。旧图只接受其对应的汇总表，不能用新输出覆盖已发布图表。
 
@@ -219,6 +239,7 @@ python scripts/plot_season_interaction.py --input results/nino34/season_interact
 python scripts/plot_transfer_steps.py --input results/nino34/anchored/bands.csv --out runs/transfer-fig-new
 python scripts/plot_holdout.py --input results/nino34/member_holdout --out runs/holdout-fig-new
 python scripts/plot_architecture.py --input results/nino34/lead_controls --out runs/architecture-fig-new
+python scripts/plot_matched_transfer.py --input results/nino34/matched_steps --out runs/matched-fig-new
 ~~~
 
 ~~~bash

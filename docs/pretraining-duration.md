@@ -2,6 +2,8 @@
 
 **提出时间与用途。** 这一项是在查看 [CMIP5 年代和成员留出检验](../results/nino34/member_holdout/README.md)、[四个时效的架构对照](../results/nino34/lead_controls/README.md)和[四格集合试验](../results/nino34/size_control/README.md)后设计的。先前关于缩短预训练的 GODAS 结果只来自两个时效与两个季节，不能外推到整张长时效矩阵。为填补这个缺口，在执行补充训练前确定以下完整对照。它检验一个解释，不作为新资料上的确认性试验。
 
+[训练](../scripts/train_duration.py) · [统计](../scripts/score_duration.py) · [独立复核](../validation/replay_duration.py) · [运行顺序](long-lead-run.md)
+
 ## 1　唯一改动的两项因素
 
 沿用逐时效、逐目标季的 FNO + Transformer。所有模型都使用相同的三个月海洋场、存档标签、种子 42–44、优化器和 10 轮 SODA 微调。同一格同一种子的 CMIP5 初始权重、共同前八轮的批次顺序一致。SODA 微调使用各分支预训练后的不同起点。启用 30% 随机失活的组在预训练和微调时均在空间特征进入时间模块前及时间特征进入线性读出前各做一次随机失活。评价时均关闭随机失活。
