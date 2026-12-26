@@ -1,0 +1,7 @@
+model,reference,lead_wins,season_wins,cell_wins,global_win,coverage_met
+A,Ham,3,0,43,False,False
+A,Hu,5,1,71,False,False
+B,Ham,10,7,141,False,False
+B,Hu,22,12,236,True,True
+C,Ham,10,4,114,False,False
+C,Hu,22,12,197,True,False

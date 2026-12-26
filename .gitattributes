@@ -10,3 +10,7 @@
 *.sha256 text eol=lf
 *.svg text eol=lf
 *.png binary
+
+# Preserve the byte stream of Matplotlib paths and csv.writer's CRLF records.
+results/ocean/figures/*.svg -text -diff linguist-generated=true
+results/ocean/scores/*.csv -text whitespace=cr-at-eol
