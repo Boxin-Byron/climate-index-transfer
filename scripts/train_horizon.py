@@ -68,6 +68,24 @@ def resolve_run_dir(out_root: Path, variant: str, seed: int, smoke: bool) -> Pat
         raise ValueError(f"seed must be one of {SEEDS}, got {seed!r}")
     return (Path(out_root) / "smoke" if smoke else Path(out_root)) / variant / f"S{seed}"
 
+def _resolve_splits(splits: Optional[Mapping[str, Tuple[int, int]]]) -> Dict[str, Tuple[int, int]]:
+    eff = dict(DEFAULT_SPLITS)
+    if splits is not None:
+        if not isinstance(splits, Mapping):
+            raise ValueError(f"splits must be a mapping, got {type(splits).__name__}")
+        for k, v in splits.items():
+            if k not in DEFAULT_SPLITS:
+                raise ValueError(f"Unknown split key {k!r}; expected subset of {tuple(DEFAULT_SPLITS)}")
+            if (not isinstance(v, tuple) or len(v) != 2
+                    or any(isinstance(x, bool) or not isinstance(x, int) for x in v) or not (0 <= v[0] < v[1])):
+                raise ValueError(f"Split {k!r} must be a 2-tuple of plain ints with 0 <= first < stop, got {v!r}")
+            eff[k] = v
+    ds, vf = eff["soda_dev_train"][1], eff["soda_dev_val"][0]
+    if vf < ds + 3:
+        raise ValueError(f"Temporal leakage: soda_dev_train stop={ds} (12*ds+25={12 * ds + 25}) "
+                         f"vs soda_dev_val first={vf} (12*vf={12 * vf}); require vf >= ds + 3")
+    return eff
+
 
 def _atomic_write(path: Path, writer: Callable[[Any], None]) -> None:
     tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
@@ -392,6 +410,7 @@ def run_horizon(
     """Run pre -> dev/post -> freeze/save -> eval pipeline. Never overwrites an existing dir."""
     smoke = bool(smoke)
     flags, d_mode = variant_flags(variant), distill_mode(variant)
+    eff_splits = _resolve_splits(splits)
     run_dir = resolve_run_dir(Path(out_root), variant, seed, smoke)
     run_dir.parent.mkdir(parents=True, exist_ok=True)
     run_dir.mkdir(parents=False, exist_ok=False)  # Strict no-overwrite; existing dir untouched.
@@ -400,9 +419,6 @@ def run_horizon(
     eff_ft_ep = (SMOKE_EPOCHS if smoke else FT_EPOCHS) if ft_epochs is None else int(ft_epochs)
     lams = {s: lambda_schedule(variant, s, eff_pre_ep if s == "pre" else eff_ft_ep)
             for s in ("pre", "dev", "post")}
-    eff_splits = dict(DEFAULT_SPLITS)
-    if splits is not None:
-        eff_splits.update({k: (int(v[0]), int(v[1])) for k, v in splits.items()})
 
     record: Dict[str, Any] = {
         "schema_version": SCHEMA_VERSION, "status": "running", "variant": variant,

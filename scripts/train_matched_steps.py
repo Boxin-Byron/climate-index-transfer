@@ -84,7 +84,7 @@ def _validate_config(ft_epochs: int, splits: Optional[Mapping[str, Tuple[int, in
             raise ValueError(f"Invalid split {k}={v!r}")
         eff_splits[k] = (int(v[0]), int(v[1]))
     (df, ds), (vf, vs), (pf, ps), (gf, gs) = (eff_splits[k] for k in ("soda_dev_train", "soda_dev_val", "soda_post_train", "godas_eval"))
-    if df != 0 or ds <= 0 or pf != 0 or ps <= 0 or not (0 <= vf < vs) or OVERLAP_MONTHS + 12 * ds > 12 * vf or not (0 <= gf < gs):
+    if df != 0 or ds <= 0 or pf != 0 or ps <= 0 or not (0 <= vf < vs) or vf < ds + 3 or not (0 <= gf < gs):
         raise ValueError(f"Invalid or overlapping splits: {eff_splits}")
     for k, v in (early_steps or {}).items():
         if k not in DEFAULT_EARLY_STEPS or not _is_int(v) or v < 1: raise ValueError(f"Invalid early_step {k}={v!r}")

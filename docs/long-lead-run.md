@@ -4,6 +4,10 @@
 
 下面以单进程循环说明精确的任务集合，方便按本地调度系统拆分。完整训练量较大。服务器上按作业数组分配互斥的任务编号，每项在单核 Slurm 计算节点运行。不要在登录节点运行整组循环。使用独立输出目录，失败的批次留档，后续评分只读取同一版本且完成的运行。
 
+**复核本轮训练用的源码。** 对本页前八节涉及的八组训练任务，已将 2,443 份运行清单中的 11,961 条源文件摘要与[存档版本 27d32ef](https://github.com/Boxin-Byron/climate-index-transfer/tree/27d32ef3b5f282bad15d6da2db8ab984f903958d)逐条比对，全部一致。清单覆盖逐格微调曲线、架构对照、留出成员、集合规模、共享时效、门控、受限微调和统一微调。它们在不同提交下启动，但同一组的训练文件摘要只有一个版本。其后加强了 Python 接口的自定义区间检查。正式运行均沿用原定区间。
+
+**训练和验证的月度边界。** 默认 SODA 开发训练为目标首年行 `[0, 74)`，验证为 `[77, 100)`。三行间隔按目标首年计。训练的最后一个 DJF 包含 1947 年 2 月，验证最早可见输入从 1948 年 1 月开始。以 1871 年 1 月为第 0 月，设训练终点为右开行号 e，验证首行为 v，训练标签最晚延伸到第 12e + 25 月，验证输入最早从第 12v 月开始。若只隔两行，两段会共用两个月。共享、门控、受限微调及统一微调程序的自定义切分接口均据此检查 v ≥ e + 3。
+
 ## 1　输入与环境
 
 从仓库根目录执行。先按[运行环境](running.md)完成数据核验和旧矩阵回报。需要 CMIP5、SODA、GODAS 三套原始输入及标签。十个状态变量均从同一套海温场派生，不需要重新下载气压、风或卫星资料。原版 XRO 核验还使用了 xarray 0.20.1 和 pandas 1.4.2。服务器训练环境为 Python 3.9、NumPy 1.21.5、SciPy 1.7.3、PyTorch 2.6.0 CPU。后续脚本和原始输出只在服务器上运行或生成。公开汇总的图表可以在本地重绘。
@@ -138,11 +142,12 @@ for i in {0..159}; do
   python scripts/size_control.py --data data --task-id "$i" --out-root "$root/size"
 done
 python scripts/size_control.py --summarize --data data --grid "$grid" --out-root "$root/size" --out "$root/size-scores"
+python validation/replay_size.py --data data --runs-root "$root/size"
 python validation/audit_budget_stats.py --kind size --runs-root "$root/size" \
   --grid "$grid" --scores "$root/size-scores"
 ~~~
 
-[独立统计复算](../validation/audit_budget_stats.py)直接重抽逐年预报并在每次抽样后中心化。架构比较检查 99 行配对和 45 行 SODA 预训练变化。集合规模检验检查 20 行配对和 10 行组合分布。两者都核对选定的范围、随机块索引及区间。
+[独立权重重放](../validation/replay_size.py)直接读取 GODAS 海洋场，核对 160 个任务的预训练与微调共 640 份权重。[独立统计复算](../validation/audit_budget_stats.py)直接重抽逐年预报并在每次抽样后中心化。架构比较检查 99 行配对和 45 行 SODA 预训练变化。集合规模检验检查 20 行配对和 10 行组合分布。两者都核对选定的范围、随机块索引及区间。
 
 ## 6　探索性门控微调
 

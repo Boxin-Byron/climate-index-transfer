@@ -265,7 +265,7 @@ def run_routed(
         soda_rows = int(soda_y.shape[1])
         (dev_f, dev_stop), (val_f, val_stop), (post_f, post_stop) = eff_splits["soda_dev_train"], eff_splits["soda_dev_val"], eff_splits["soda_post_train"]
         dev_cut, post_cut = OVERLAP_MONTHS + 12 * dev_stop, OVERLAP_MONTHS + 12 * post_stop
-        if dev_f != 0 or not (0 < dev_stop <= soda_rows) or post_f != 0 or not (0 < post_stop <= soda_rows) or not (0 <= val_f < val_stop <= soda_rows) or dev_cut > 12 * val_f:
+        if dev_f != 0 or not (0 < dev_stop <= soda_rows) or post_f != 0 or not (0 < post_stop <= soda_rows) or not (0 <= val_f < val_stop <= soda_rows) or val_f < dev_stop + 3:
             raise ValueError(f"Invalid/overlapping SODA splits: dev={(dev_f, dev_stop)}, val={(val_f, val_stop)}, post={(post_f, post_stop)}")
         series_dev, series_post = np.array(soda_s[0, :dev_cut], dtype=np.float32, copy=True), np.array(soda_s[0, :post_cut], dtype=np.float32, copy=True)
 

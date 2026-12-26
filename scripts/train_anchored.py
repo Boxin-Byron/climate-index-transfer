@@ -193,6 +193,8 @@ def run_anchored(
         if k not in DEFAULT_SPLITS or not isinstance(v, (tuple, list)) or len(v) != 2 or not (_is_int(v[0]) and _is_int(v[1])):
             raise ValueError(f"Invalid split {k}={v!r}")
         eff_splits[k] = (v[0], v[1])
+    if eff_splits["soda_dev_val"][0] < eff_splits["soda_dev_train"][1] + 3:
+        raise ValueError(f"SODA dev splits require vf >= ds + 3 (12*vf > 12*ds+25), got {eff_splits['soda_dev_train']} vs {eff_splits['soda_dev_val']}")
     for k, v in (early_steps or {}).items():
         if k not in DEFAULT_EARLY_STEPS or not _is_int(v) or v < 1:
             raise ValueError(f"Invalid early_step {k}={v!r}")
@@ -226,7 +228,7 @@ def run_anchored(
         soda_rows = int(soda_y.shape[1])
         (dev_f, dev_stop), (val_f, val_stop), (post_f, post_stop) = eff_splits["soda_dev_train"], eff_splits["soda_dev_val"], eff_splits["soda_post_train"]
         dev_cut, post_cut = OVERLAP_MONTHS + 12 * dev_stop, OVERLAP_MONTHS + 12 * post_stop
-        if dev_f != 0 or not (0 < dev_stop <= soda_rows) or post_f != 0 or not (0 < post_stop <= soda_rows) or not (0 <= val_f < val_stop <= soda_rows) or dev_cut > 12 * val_f:
+        if dev_f != 0 or not (0 < dev_stop <= soda_rows) or post_f != 0 or not (0 < post_stop <= soda_rows) or not (0 <= val_f < val_stop <= soda_rows) or val_f < dev_stop + 3:
             raise ValueError(f"Invalid/overlapping SODA splits: dev={(dev_f, dev_stop)}, val={(val_f, val_stop)}, post={(post_f, post_stop)}")
         def fit_branch(stage: str, stop: int, cutoff: int) -> Tuple[Dict[str, Any], Dict[str, Any]]:
             t0, idx = time.perf_counter(), idx_fn(1, soda_rows, 0, stop)

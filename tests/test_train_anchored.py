@@ -259,6 +259,8 @@ class TestStdlibCLIAndGuards(unittest.TestCase):
                 {"ft_epochs": 0},
                 {"ft_epochs": True},
                 {"splits": {"bad_key": (0, 10)}},
+                {"splits": {"soda_dev_train": (0, 6), "soda_dev_val": (8, 12)}},
+                {"splits": {"soda_dev_train": (0, 74), "soda_dev_val": (76, 100)}},
                 {"early_steps": {"dev": 0}},
                 {"early_steps": {"unknown": 5}},
             ):
@@ -543,7 +545,7 @@ class TestTrajectoryEquivalenceRealHorizonNet(unittest.TestCase):
         }
         splits = {
             "soda_dev_train": (0, 3),   # 57 issues -> 3 steps/ep -> 6 total steps (2 ep)
-            "soda_dev_val": (5, 7),     # dev_cut = 60 <= 12*5 = 60
+            "soda_dev_val": (6, 8),     # vf=6 == ds+3 (12*6=72 > 12*3+25=61)
             "soda_post_train": (0, 7),  # 105 issues -> 6 steps/ep -> 12 total steps (2 ep)
             "godas_eval": (2, 4),
         }
@@ -623,7 +625,7 @@ class TestEndToEndAnchoredModesAndGuards(unittest.TestCase):
     def _small_splits(self) -> Dict[str, Tuple[int, int]]:
         return {
             "soda_dev_train": (0, 6),    # 93 issues -> 5 steps/ep -> 10 steps (2 ep), cut=96
-            "soda_dev_val": (8, 12),     # 12*8 = 96 >= 96
+            "soda_dev_val": (9, 13),     # vf=9 == ds+3 (12*9=108 > 12*6+25=97)
             "soda_post_train": (0, 12),  # 165 issues -> 9 steps/ep -> 18 steps (2 ep), cut=168
             "godas_eval": (2, 8),
         }
@@ -742,8 +744,9 @@ class TestEndToEndAnchoredModesAndGuards(unittest.TestCase):
                         th._freeze_model(dev_mid_net)
                         th._freeze_model(post_mid_net)
                         sf, sy, ss = sources["SODA"]
-                        sm, so, sr, smo, sv = _issue_index(1, 16, 8, 12)
-                        _, g_dm = th.assemble_grid(th.predict_issues(dev_mid_net, sf, ss, sm, so), sy, sm, sr, smo, sv, 8, 12)
+                        val_f, val_stop = splits["soda_dev_val"]
+                        sm, so, sr, smo, sv = _issue_index(1, 16, val_f, val_stop)
+                        _, g_dm = th.assemble_grid(th.predict_issues(dev_mid_net, sf, ss, sm, so), sy, sm, sr, smo, sv, val_f, val_stop)
                         gf, gy, gs = sources["GODAS"]
                         gm, go, gr, gmo, gv = _issue_index(1, 10, 2, 8)
                         _, g_gdm = th.assemble_grid(th.predict_issues(dev_mid_net, gf, gs, gm, go), gy, gm, gr, gmo, gv, 2, 8)
@@ -782,8 +785,9 @@ class TestEndToEndAnchoredModesAndGuards(unittest.TestCase):
                         reloaded.load_state_dict(dev_final_sd, strict=True)
                         th._freeze_model(reloaded)
                         sf, sy, ss = sources["SODA"]
-                        sm, so, sr, smo, sv = _issue_index(1, 16, 8, 12)
-                        _, d_re = th.assemble_grid(th.predict_issues(reloaded, sf, ss, sm, so), sy, sm, sr, smo, sv, 8, 12)
+                        val_f, val_stop = splits["soda_dev_val"]
+                        sm, so, sr, smo, sv = _issue_index(1, 16, val_f, val_stop)
+                        _, d_re = th.assemble_grid(th.predict_issues(reloaded, sf, ss, sm, so), sy, sm, sr, smo, sv, val_f, val_stop)
                         gf, gy, gs = sources["GODAS"]
                         gm, go, gr, gmo, gv = _issue_index(1, 10, 2, 8)
                         _, g_re = th.assemble_grid(th.predict_issues(reloaded, gf, gs, gm, go), gy, gm, gr, gmo, gv, 2, 8)
@@ -890,6 +894,37 @@ class TestEndToEndAnchoredModesAndGuards(unittest.TestCase):
             _create_source_xro_dir(h_shape, 42, bad_shape, self.stub_params)
             with self.assertRaises(ValueError):
                 ta.verify_source_xro(h_shape, 42, FastAnchoredStub)
+
+    def test_custom_splits_reject_gap_2_and_accept_gap_3(self) -> None:
+        sources = self._small_sources()
+        gap_2 = {"soda_dev_train": (0, 6), "soda_dev_val": (8, 12), "soda_post_train": (0, 12), "godas_eval": (2, 8)}
+        gap_3 = {"soda_dev_train": (0, 6), "soda_dev_val": (9, 13), "soda_post_train": (0, 12), "godas_eval": (2, 8)}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            h_root, out_bad, out_ok = Path(tmpdir) / "h", Path(tmpdir) / "bad", Path(tmpdir) / "ok"
+            _create_source_xro_dir(h_root, 42, self.stub_pre, self.stub_params)
+
+            with self.assertRaises(ValueError):
+                ta.run_anchored(
+                    "readout", 42, h_root, out_bad, Path(tmpdir),
+                    load_source_fn=lambda _d, s: sources[s], issue_index_fn=_issue_index,
+                    model_cls=FastAnchoredStub, recharge_mod=StubRecharge(),
+                    splits=gap_2, ft_epochs=1, early_steps={"dev": 2, "post": 2},
+                )
+            self.assertFalse(ta.resolve_run_dir(out_bad, "readout", 42).exists())
+
+            with redirect_stdout(io.StringIO()):
+                rec = ta.run_anchored(
+                    "readout", 42, h_root, out_ok, Path(tmpdir),
+                    load_source_fn=lambda _d, s: sources[s], issue_index_fn=_issue_index,
+                    model_cls=FastAnchoredStub, recharge_mod=StubRecharge(),
+                    splits=gap_3, ft_epochs=1, early_steps={"dev": 2, "post": 2},
+                )
+            self.assertEqual(rec["status"], "completed")
+            run_dir = ta.resolve_run_dir(out_ok, "readout", 42)
+            with np.load(run_dir / "dev.npz") as dz:
+                self.assertEqual(set(dz.files), {"truth", "dev_early", "dev_final"})
+                for k in dz.files:
+                    self.assertEqual(dz[k].shape, (22, 12, 4))
 
 
 if __name__ == "__main__":

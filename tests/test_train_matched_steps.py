@@ -282,7 +282,10 @@ class TestStdlibCLIAndGuards(unittest.TestCase):
                 {"splits": {"soda_dev_train": (False, 10)}},
                 {"splits": {"soda_dev_train": (1, 10)}},
                 {"splits": {"soda_post_train": (1, 20)}},
-                {"splits": {"soda_dev_train": (0, 10), "soda_dev_val": (11, 20)}},  # 24 + 120 = 144 > 132
+                {"splits": {"soda_dev_train": (0, 10), "soda_dev_val": (11, 20)}},  # vf == ds + 1
+                {"splits": {"soda_dev_train": (0, 10), "soda_dev_val": (12, 20)}},  # vf == ds + 2 leaks DJF target month 145 >= 144
+                {"splits": {"soda_dev_train": (0, 6), "soda_dev_val": (8, 12)}},    # vf == ds + 2 leaks DJF target month 97 >= 96
+                {"splits": {"soda_dev_train": (0, 74), "soda_dev_val": (76, 100)}}, # vf == ds + 2 leaks DJF target month 913 >= 912
                 {"splits": {"soda_dev_val": (20, 20)}},
                 {"splits": {"godas_eval": (5, 5)}},
                 {"early_steps": "not-a-map"},
@@ -295,6 +298,15 @@ class TestStdlibCLIAndGuards(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         tm.run_matched_steps("local", 43, Path(tmpdir), Path(tmpdir), out_root, **kwargs)
                     self.assertFalse(tm.resolve_run_dir(out_root, "local", 43).exists())
+
+            # Explicit boundary check on _validate_config: vf == ds + 2 rejected, vf == ds + 3 accepted
+            for ds, vf_bad, vf_ok, vs in ((10, 12, 13, 20), (6, 8, 9, 13), (74, 76, 77, 100)):
+                with self.subTest(ds=ds, vf_bad=vf_bad, vf_ok=vf_ok):
+                    with self.assertRaises(ValueError):
+                        tm._validate_config(10, {"soda_dev_train": (0, ds), "soda_dev_val": (vf_bad, vs)}, None)
+                    eff_splits, _ = tm._validate_config(10, {"soda_dev_train": (0, ds), "soda_dev_val": (vf_ok, vs)}, None)
+                    self.assertEqual(eff_splits["soda_dev_train"], (0, ds))
+                    self.assertEqual(eff_splits["soda_dev_val"], (vf_ok, vs))
 
     def test_verify_source_horizon_stdlib_rejections_and_traps(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -373,9 +385,9 @@ class TestMatchedStepsPipeline(unittest.TestCase):
 
     def _small_splits(self) -> Dict[str, Tuple[int, int]]:
         return {
-            "soda_dev_train": (0, 6),    # 93 issues -> 5 steps/ep -> 10 steps (2 ep), cut=96
-            "soda_dev_val": (8, 12),     # 12*8 = 96 >= 96
-            "soda_post_train": (0, 12),  # 165 issues -> 9 steps/ep -> 18 steps (2 ep), cut=168
+            "soda_dev_train": (0, 6),    # 93 issues -> 5 steps/ep -> 10 steps (2 ep), last target month=97
+            "soda_dev_val": (9, 13),     # vf == ds + 3 (12*9 = 108 > 97), 4 val years
+            "soda_post_train": (0, 13),  # 177 issues -> 9 steps/ep -> 18 steps (2 ep)
             "godas_eval": (2, 8),
         }
 
@@ -629,7 +641,9 @@ class TestMatchedStepsPipeline(unittest.TestCase):
         variants = ("blind", "shared", "local", "state", "both", "xro")
         sf, sy, ss = sources["SODA"]
         gf, gy, gs = sources["GODAS"]
-        sm, so, sr, smo, sv = _issue_index(1, 16, 8, 12)
+        val_lo, val_hi = splits["soda_dev_val"]
+        self.assertEqual((val_lo, val_hi), (9, 13))
+        sm, so, sr, smo, sv = _issue_index(1, 16, val_lo, val_hi)
         gm, go, gr, gmo, gv = _issue_index(1, 10, 2, 8)
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -677,14 +691,15 @@ class TestMatchedStepsPipeline(unittest.TestCase):
                         return th.assemble_grid(th.predict_issues(net, f, s, m, o), y, m, r, mo, v, lo, hi)[1]
 
                     with np.load(run_dir / "dev.npz") as dz, np.load(run_dir / "godas.npz") as gz:
-                        pre_dev = manual_grid(pre_sd, sf, sy, ss, sm, so, sr, smo, sv, 8, 12)
+                        self.assertEqual(dz["final"].shape, (22, 12, val_hi - val_lo))
+                        pre_dev = manual_grid(pre_sd, sf, sy, ss, sm, so, sr, smo, sv, val_lo, val_hi)
                         pre_godas = manual_grid(pre_sd, gf, gy, gs, gm, go, gr, gmo, gv, 2, 8)
                         self.assertFalse(np.array_equal(pre_dev, dz["early"]))
                         self.assertFalse(np.array_equal(dz["early"], dz["final"]))
                         self.assertFalse(np.array_equal(pre_godas, gz["early"]))
                         self.assertFalse(np.array_equal(gz["early"], gz["final"]))
-                        np.testing.assert_array_equal(dz["early"], manual_grid(dev_early_sd, sf, sy, ss, sm, so, sr, smo, sv, 8, 12))
-                        np.testing.assert_array_equal(dz["final"], manual_grid(dev_final_sd, sf, sy, ss, sm, so, sr, smo, sv, 8, 12))
+                        np.testing.assert_array_equal(dz["early"], manual_grid(dev_early_sd, sf, sy, ss, sm, so, sr, smo, sv, val_lo, val_hi))
+                        np.testing.assert_array_equal(dz["final"], manual_grid(dev_final_sd, sf, sy, ss, sm, so, sr, smo, sv, val_lo, val_hi))
                         np.testing.assert_array_equal(gz["early"], manual_grid(post_early_sd, gf, gy, gs, gm, go, gr, gmo, gv, 2, 8))
                         np.testing.assert_array_equal(gz["final"], manual_grid(post_final_sd, gf, gy, gs, gm, go, gr, gmo, gv, 2, 8))
 

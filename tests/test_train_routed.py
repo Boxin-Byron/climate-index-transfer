@@ -505,10 +505,12 @@ class TestTemporalAndInputBounds(unittest.TestCase):
             ("dev_first_nonzero", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (1, 74)}),
             ("post_first_nonzero", {"SODA": soda_1, "GODAS": godas_1}, {"soda_post_train": (2, 100)}),
             ("val_overlaps_dev", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (0, 74), "soda_dev_val": (75, 100)}),
+            ("val_overlaps_dev_3m_label", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (0, 74), "soda_dev_val": (76, 100)}),
+            ("val_overlaps_dev_synth_plus2", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 25)}),
             ("soda_oob", {"SODA": soda_1, "GODAS": godas_1}, {"soda_post_train": (0, 101)}),
-            ("godas_oob", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 25), "godas_eval": (2, 37)}),
+            ("godas_oob", {"SODA": soda_1, "GODAS": godas_1}, {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 25), "godas_eval": (2, 37)}),
             ("multi_member_soda", {"SODA": soda_2, "GODAS": godas_1}, {}),
-            ("multi_member_godas", {"SODA": soda_1, "GODAS": godas_2}, {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 25)}),
+            ("multi_member_godas", {"SODA": soda_1, "GODAS": godas_2}, {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 25)}),
             ("unknown_split_key", {"SODA": soda_1, "GODAS": godas_1}, {"cmip": (0, 10)}),
         ]
         for label, srcs, sp in bad_cases:
@@ -589,6 +591,41 @@ class TestTemporalAndInputBounds(unittest.TestCase):
                 for k in d1[part]:
                     self.assertTrue(torch.equal(d1[part][k], d2[part][k]), f"dev.{part}.{k} leaked months >= 912")
 
+    def test_dev_val_gap_plus2_rejected_and_plus3_accepted(self) -> None:
+        soda = _make_synthetic_source(1, 40, seed=25)
+        godas = _make_synthetic_source(1, 12, seed=26)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            h_dir = Path(tmpdir) / "horizon"
+            _make_valid_both(h_dir, seed=42)
+
+            # vf == ds + 2 (12*22 = 264 <= 12*20 + 25 = 265) overlaps 3-month rolling target -> must raise
+            sp_bad = {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 25), "godas_eval": (2, 10)}
+            with self.assertRaises(ValueError):
+                with redirect_stdout(io.StringIO()):
+                    tr.run_routed(
+                        "dual", 42, h_dir, Path(tmpdir) / "out_bad", Path(tmpdir),
+                        load_source_fn=lambda _d, s: {"SODA": soda, "GODAS": godas}[s],
+                        issue_index_fn=_issue_index, model_cls=StubOceanNet,
+                        routed_mod=StubRoutedForecast(), splits=sp_bad, ft_epochs=1,
+                    )
+
+            # vf == ds + 3 (12*23 = 276 > 12*20 + 25 = 265) is strictly non-overlapping -> must succeed
+            sp_ok = {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 25), "godas_eval": (2, 10)}
+            out_ok = Path(tmpdir) / "out_ok"
+            with redirect_stdout(io.StringIO()):
+                rec = tr.run_routed(
+                    "dual", 42, h_dir, out_ok, Path(tmpdir),
+                    load_source_fn=lambda _d, s: {"SODA": soda, "GODAS": godas}[s],
+                    issue_index_fn=_issue_index, model_cls=StubOceanNet,
+                    routed_mod=StubRoutedForecast(), splits=sp_ok, ft_epochs=1,
+                )
+            self.assertEqual(rec["status"], "completed")
+            run_dir = tr.resolve_run_dir(out_ok, "dual", 42)
+            with np.load(run_dir / "dev.npz") as dev_z, np.load(run_dir / "godas.npz") as g_z:
+                self.assertEqual(dev_z["pred"].shape, (22, 12, 7))
+                self.assertEqual(g_z["pred"].shape, (22, 12, 8))
+
 
 # --------------------------------------------------------------------------- 5: routing, seeding, plain parity
 @unittest.skipIf(torch is None or np is None, "torch and numpy are required")
@@ -596,7 +633,7 @@ class TestRoutingParityAndProjection(unittest.TestCase):
     def test_plain_mode_bitwise_parity_with_train_horizon_both(self) -> None:
         soda = _make_synthetic_source(1, 40, seed=31)
         godas = _make_synthetic_source(1, 12, seed=32)
-        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 30), "godas_eval": (2, 10)}
+        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 30), "godas_eval": (2, 10)}
 
         with tempfile.TemporaryDirectory() as tmpdir:
             h_dir = Path(tmpdir) / "horizon"
@@ -637,7 +674,7 @@ class TestRoutingParityAndProjection(unittest.TestCase):
             self.assertEqual(rec["parameters"]["gate"], 0)
             self.assertIsNone(rec["hyperparams"]["gate_lr"])
 
-            for fname, exp_y in (("dev.npz", 8), ("godas.npz", 8)):
+            for fname, exp_y in (("dev.npz", 7), ("godas.npz", 8)):
                 with np.load(run_dir / fname) as z:
                     self.assertEqual(set(z.files), {"truth", "pred", "ocean", "full", "cut", "weights"})
                     self.assertEqual(z["pred"].shape, (22, 12, exp_y))
@@ -649,7 +686,7 @@ class TestRoutingParityAndProjection(unittest.TestCase):
     def test_gate_seeding_branch_independence_and_dual_lr_groups(self) -> None:
         soda = _make_synthetic_source(1, 40, seed=41)
         godas = _make_synthetic_source(1, 12, seed=42)
-        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 20), "godas_eval": (2, 10)}
+        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 20), "godas_eval": (2, 10)}
 
         captured_init_gates: List[Dict[str, Any]] = []
 
@@ -787,7 +824,7 @@ class TestRoutingParityAndProjection(unittest.TestCase):
                     _make_valid_both(h_dir, seed=42)
                     soda = _make_synthetic_source(1, 30, seed=52)
                     godas = _make_synthetic_source(1, 10, seed=53)
-                    sp = {"soda_dev_train": (0, 15), "soda_dev_val": (17, 25), "soda_post_train": (0, 20), "godas_eval": (2, 8)}
+                    sp = {"soda_dev_train": (0, 15), "soda_dev_val": (18, 25), "soda_post_train": (0, 20), "godas_eval": (2, 8)}
                     with self.assertRaises(ValueError):
                         tr.run_routed(
                             "dual", 42, h_dir, Path(tmpdir) / "out", Path(tmpdir),
@@ -800,7 +837,7 @@ class TestRoutingParityAndProjection(unittest.TestCase):
     def test_cross_variant_batch_order_and_first_batch_dropout_parity(self) -> None:
         soda = _make_synthetic_source(1, 40, seed=54)
         godas = _make_synthetic_source(1, 12, seed=55)
-        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 25), "godas_eval": (2, 10)}
+        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 25), "godas_eval": (2, 10)}
 
         def run_traced(variant: str, h_dir: Path, out_root: Path) -> List[Any]:
             instances: List[Any] = []
@@ -976,7 +1013,7 @@ class TestBarrierReloadAndFailure(unittest.TestCase):
 
     def test_mid_run_failure_writes_failed_json_and_preserves_saved_files(self) -> None:
         soda = _make_synthetic_source(1, 40, seed=71)
-        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (22, 30), "soda_post_train": (0, 30), "godas_eval": (2, 10)}
+        sp = {"soda_dev_train": (0, 20), "soda_dev_val": (23, 30), "soda_post_train": (0, 30), "godas_eval": (2, 10)}
 
         def failing_loader(_d: Path, source: str):
             if source == "GODAS":

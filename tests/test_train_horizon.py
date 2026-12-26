@@ -238,6 +238,49 @@ class TestCLIAndContract(unittest.TestCase):
             self.assertEqual(sentinel.read_text(encoding="utf-8"), "do-not-touch")
             self.assertFalse((existing / "failed.json").exists())
 
+    def test_custom_splits_validation_rejects_leakage_and_bad_bounds_before_mkdir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_root = Path(tmpdir) / "runs"
+            run_dir = th.resolve_run_dir(out_root, "both", 42, False)
+            leak_cases = (
+                {"soda_dev_train": (0, 10), "soda_dev_val": (12, 15)},  # vf == ds + 2
+                {"soda_dev_train": (0, 10), "soda_dev_val": (11, 15)},  # vf == ds + 1
+                {"soda_dev_train": (0, 10), "soda_dev_val": (10, 15)},  # vf == ds
+                {"soda_dev_train": (0, 75)},  # ds=75 vs default vf=77 (ds + 2)
+            )
+            for bad_splits in leak_cases:
+                with self.subTest(leak=bad_splits):
+                    with self.assertRaises(ValueError) as ctx:
+                        th.run_horizon("both", 42, Path(tmpdir), out_root, splits=bad_splits)
+                    msg = str(ctx.exception)
+                    self.assertIn("12*ds+25", msg)
+                    self.assertIn("12*vf", msg)
+                    self.assertIn("vf >= ds + 3", msg)
+                    self.assertFalse(run_dir.exists())
+
+            malformed_cases: Tuple[Any, ...] = (
+                {"unknown_key": (0, 5)},
+                {"cmip": [0, 6]},
+                {"cmip": (0,)},
+                {"cmip": (0, 6, 12)},
+                {"cmip": (False, 6)},
+                {"cmip": (0, True)},
+                {"cmip": (0.0, 6)},
+                {"cmip": (-1, 6)},
+                {"cmip": (6, 6)},
+                {"cmip": (7, 6)},
+                [("cmip", (0, 6))],
+            )
+            for bad_splits in malformed_cases:
+                with self.subTest(malformed=bad_splits):
+                    with self.assertRaises(ValueError):
+                        th.run_horizon("both", 42, Path(tmpdir), out_root, splits=bad_splits)
+                    self.assertFalse(run_dir.exists())
+
+            ok = th._resolve_splits({"soda_dev_train": (0, 10), "soda_dev_val": (13, 16)})
+            self.assertEqual(ok["soda_dev_train"], (0, 10))
+            self.assertEqual(ok["soda_dev_val"], (13, 16))
+
 
 # --------------------------------------------------------------------------- 3, 4, 5: numerics
 @unittest.skipIf(torch is None or np is None, "torch is not installed")
@@ -736,6 +779,51 @@ class TestEndToEndPipeline(unittest.TestCase):
             self.assertEqual(failed["seed"], 42)
             self.assertFalse(failed["smoke"])
             self.assertIn("RuntimeError: simulated soda failure", failed["error"])
+
+    def test_custom_splits_gap_boundary_e2e_rejects_plus2_accepts_plus3(self) -> None:
+        sources = {
+            "CMIP5": _make_synthetic_source(2, 6, seed=301),
+            "SODA": _make_synthetic_source(1, 16, seed=302),
+            "GODAS": _make_synthetic_source(1, 6, seed=303),
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_root = Path(tmpdir) / "runs"
+            run_dir = th.resolve_run_dir(out_root, "both", 42, False)
+
+            # vf = ds + 2 (12 vs 10): must fail fast without creating run_dir
+            bad_splits = {
+                "cmip": (0, 6), "soda_dev_train": (0, 10), "soda_dev_val": (12, 15),
+                "soda_post_train": (0, 16), "godas_eval": (2, 6),
+            }
+            with self.assertRaisesRegex(ValueError, r"vf >= ds \+ 3"):
+                th.run_horizon(
+                    "both", 42, Path(tmpdir), out_root, smoke=False,
+                    load_source_fn=lambda _d, s: sources[s], issue_index_fn=_issue_index,
+                    model_cls=StubHorizonNet, splits=bad_splits, pre_epochs=1, ft_epochs=1,
+                )
+            self.assertFalse(run_dir.exists())
+
+            # vf = ds + 3 (13 vs 10): must succeed and produce exact (22, 12, 3) dev.npz
+            good_splits = {
+                "cmip": (0, 6), "soda_dev_train": (0, 10), "soda_dev_val": (13, 16),
+                "soda_post_train": (0, 16), "godas_eval": (2, 6),
+            }
+            with redirect_stdout(io.StringIO()):
+                rec = th.run_horizon(
+                    "both", 42, Path(tmpdir), out_root, smoke=False,
+                    load_source_fn=lambda _d, s: sources[s], issue_index_fn=_issue_index,
+                    model_cls=StubHorizonNet, splits=good_splits, pre_epochs=1, ft_epochs=1,
+                )
+            self.assertEqual(rec["status"], "completed")
+            run_json = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+            self.assertEqual(run_json["status"], "completed")
+            with np.load(run_dir / "dev.npz") as dev_z:
+                self.assertEqual(set(dev_z.files), {"truth", "pre", "dev"})
+                for k in ("truth", "pre", "dev"):
+                    self.assertEqual(dev_z[k].shape, (22, 12, 3))
+                    self.assertEqual(dev_z[k].dtype, np.float32)
+                expected_truth = np.broadcast_to(sources["SODA"][1][0, 13:16].T[None, :, :], (22, 12, 3))
+                np.testing.assert_array_equal(dev_z["truth"], expected_truth)
 
 
 if __name__ == "__main__":
