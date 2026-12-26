@@ -224,7 +224,15 @@ for i in {0..7}; do
 done
 ~~~
 
-检查原始逐格 CMIP5 训练误差的前八轮、随机失活组的共同前八轮和四格复现实验的逐年预报。完整验收要求核对四张汇总表、全部 272 项配对与分片合计 2,088 份新增权重。
+检查原始逐格 CMIP5 训练误差的前八轮、随机失活组的共同前八轮和四格复现实验的逐年预报。完整验收要求核对四张汇总表、全部 272 项配对与分片合计 2,088 份新增权重。汇总与重放都通过之后，再为重绘创建校验清单。只复制四个统计表和校验清单到发布目录。运行目录中的审计记录留在计算环境。
+
+~~~bash
+(
+  cd "$root/duration-scores"
+  set -o noclobber
+  sha256sum cells.csv paired.csv seeds.csv summary.csv > checksums.sha256
+)
+~~~
 
 ## 10　可公开的输出
 
@@ -240,6 +248,7 @@ python scripts/plot_transfer_steps.py --input results/nino34/anchored/bands.csv 
 python scripts/plot_holdout.py --input results/nino34/member_holdout --out runs/holdout-fig-new
 python scripts/plot_architecture.py --input results/nino34/lead_controls --out runs/architecture-fig-new
 python scripts/plot_matched_transfer.py --input results/nino34/matched_steps --out runs/matched-fig-new
+python scripts/plot_duration.py --input results/nino34/duration --out runs/duration-fig-new
 ~~~
 
 ~~~bash

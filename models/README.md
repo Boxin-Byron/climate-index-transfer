@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    A["3 monthly SST and T300 fields"] --> B["Global FNO"]
+    A["3 monthly SST and T300 fields"] --> B["Full input grid FNO"]
     A --> C["Pacific crop and monthly changes"]
     C --> D["Local CNN"]
     A --> E["10 regional states and changes"]
@@ -26,7 +26,7 @@ flowchart LR
     O["Observed seasonal label"] --> N
 ```
 
-**空间与变化。** 全球 FNO 复用两层频谱卷积和逐点旁路，每个输入月压成 32 维。局地分支截取 10°S–10°N、120°E–80°W 的 5 × 33 个格点，在原分辨率上做两次 3 × 3 卷积。海区通道读取[十个起报状态](../scripts/horizon_data.py)。这两条附加路径都在逐月距平旁拼接相邻月差，第一帧变化量置零。
+**空间与变化。** FNO 处理整个输入场（55°S–60°N，覆盖所有经度），复用两层频谱卷积和逐点旁路，每个输入月压成 32 维。局地分支截取 10°S–10°N、120°E–80°W 的 5 × 33 个格点，在原分辨率上做两次 3 × 3 卷积。海区通道读取[十个起报状态](../scripts/horizon_data.py)。这两条附加路径都在逐月距平旁拼接相邻月差，第一帧变化量置零。
 
 **时间与时效。** 各分支投影到 32 维后相加，并加入当前历月的年周期和半年周期正余弦。三帧通过同一层四头 Transformer。在每个时效，解码器接收末帧隐藏状态、16 维可学习时效嵌入、归一化时效、目标中心月的谐波相位，以及绕过全场压缩的末月十态和相邻月差。共享隐藏层有 64 个单元。训练在时间模块的输入和输出各使用 25% 随机失活。
 
