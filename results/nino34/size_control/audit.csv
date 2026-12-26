@@ -1,0 +1,6 @@
+scope,lead,month,season,n_tasks,n_replayed_weights,max_replay_ft08_diff,max_replay_ft24_diff,replay_tol,max_truth_diff_vs_godas,max_truth_diff_vs_grid,ft24_n3_vs_grid_post_max_abs_diff,ft24_n3_vs_grid_post_delta_r,ft24_n3_vs_grid_post_delta_rmse,grid_post_note,code_sha256_variants,bootstrap_seed,bootstrap_block,bootstrap_draws
+cell,15,4,AMJ,40,80,0.0,0.0,2e-05,0.0,0.0,0.0,0.0,0.0,exact_within_2e-5,1,20261225,3,10000
+cell,15,12,DJF,40,80,0.0,0.0,2e-05,0.0,0.0,0.0,0.0,0.0,exact_within_2e-5,1,20261225,3,10000
+cell,21,4,AMJ,40,80,0.0,0.0,2e-05,0.0,0.0,0.0,0.0,0.0,exact_within_2e-5,1,20261225,3,10000
+cell,21,12,DJF,40,80,0.0,0.0,2e-05,0.0,0.0,0.0,0.0,0.0,exact_within_2e-5,1,20261225,3,10000
+all4,,,ALL4,160,320,0.0,0.0,2e-05,0.0,0.0,0.0,0.0,0.0,exact_within_2e-5,1,20261225,3,10000

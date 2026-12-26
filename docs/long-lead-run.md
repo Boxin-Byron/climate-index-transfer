@@ -218,6 +218,7 @@ python scripts/plot_generalization.py --root results/nino34 --out runs/generaliz
 python scripts/plot_season_interaction.py --input results/nino34/season_interaction/season_profiles.csv --out runs/season-fig-new
 python scripts/plot_transfer_steps.py --input results/nino34/anchored/bands.csv --out runs/transfer-fig-new
 python scripts/plot_holdout.py --input results/nino34/member_holdout --out runs/holdout-fig-new
+python scripts/plot_architecture.py --input results/nino34/lead_controls --out runs/architecture-fig-new
 ~~~
 
 ~~~bash

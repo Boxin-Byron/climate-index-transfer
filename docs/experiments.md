@@ -11,10 +11,10 @@
 | 跨春损失和预报幅度是否相同 | [同窗季节比较与误差分解](../results/nino34/calendar/README.md) · [季节相似度与多重比较](../results/nino34/season_interaction/README.md) |
 | 起报海温与热量还能否从时间表示读出 | [固定表示探针](../results/nino34/memory_probes/README.md) |
 | 微调和预训练能否泛化 | [连续年代留段与训练曲线](../results/nino34/transfer_curve/README.md) · [模拟资料留出年份与成员](../results/nino34/member_holdout/README.md) |
-| 网络结构与集合规模的作用 | [同训练预算的五个对照](../scripts/lead_controls.py) · [四格扩展至 40 个成员](../scripts/size_control.py) |
+| 网络结构与集合规模的作用 | [五种结构对照](../results/nino34/lead_controls/README.md) · [四格扩展至 40 个成员](../results/nino34/size_control/README.md) · [预训练长度和随机失活](pretraining-duration.md) |
 | XRO 的月度系数、初值及跨组耦合 | [原版核对和基准](../results/nino34/xro/README.md) · [干预与灵敏度](../results/nino34/seasonal_dynamics/README.md) |
-| 共享时效与软目标约束是否改进预报 | [多时效训练](../scripts/train_horizon.py) · [独立权重复核](../validation/replay_horizon.py) · [独立统计复核](../validation/audit_horizon_stats.py) |
-| 动力预报怎样进入神经网络 | [输入状态与训练期约束](long-lead-design.md) · [预测时融合七组实验](../results/nino34/routed/README.md) · [受限微调结果](../results/nino34/anchored/README.md) · [统一更新次数](matched-steps.md) |
+| 共享时效与软目标约束是否改进预报 | [九种多时效网络](../results/nino34/horizon/README.md) · [独立权重复核](../validation/replay_horizon.py) · [独立统计复核](../validation/audit_horizon_stats.py) |
+| 动力预报怎样进入神经网络 | [输入状态与训练期约束](long-lead-design.md) · [预测时融合七组实验](../results/nino34/routed/README.md) · [受限微调结果](../results/nino34/anchored/README.md) · [统一更新次数](../results/nino34/matched_steps/README.md) |
 
 ## 前期问题　不同物理来源怎样联合预测 Niño3.4
 
