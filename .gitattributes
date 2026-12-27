@@ -16,3 +16,5 @@
 results/ocean/figures/*.svg -text -diff linguist-generated=true
 results/ocean/state_figures/*.svg -text -diff linguist-generated=true
 results/ocean/scores/*.csv -text whitespace=cr-at-eol
+results/ocean_memory/**/*.csv -text whitespace=cr-at-eol
+results/ocean_memory/figures/*.svg -text -diff linguist-generated=true

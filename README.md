@@ -12,7 +12,7 @@
 
 继续追查 B 在 8–19 个月的相关落差及 C 的长时效表现。对照空间写回、局地深度、初始化与迁移范围，并在新架构中检验海区温差和冷暖状态依赖的作用。沿用原有数据和晋级条件。
 
-[第二轮物理假设与验收](ocean_memory/PLAN.md) · [计算约定](ocean_memory/CONTRACT.md)
+[第二轮物理假设与验收](ocean_memory/PLAN.md) · [计算约定](ocean_memory/CONTRACT.md) · [模型结构图](docs/memory-architecture.svg) · [B、C 与 Ham 的误差和演变](results/ocean_memory/BASELINES.md)
 
 ## 第一阶段首轮结果
 

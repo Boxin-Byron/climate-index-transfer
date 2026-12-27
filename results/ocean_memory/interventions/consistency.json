@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "models": [
+    "B",
+    "C"
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "year_range": [
+    1984,
+    2017
+  ],
+  "godas_rows": [
+    2,
+    36
+  ],
+  "input_months": 3,
+  "lead_range": [
+    2,
+    23
+  ],
+  "season_axis": "target_season_start_month_1_to_12",
+  "cube_shape": [
+    5,
+    34,
+    12,
+    22
+  ],
+  "probes_keys": [
+    "B_base",
+    "C_base",
+    "B_flatwrite",
+    "B_nowrite",
+    "B_static",
+    "B_smooth",
+    "C_smooth",
+    "B_reverse",
+    "C_reverse",
+    "B_repeat",
+    "C_repeat"
+  ],
+  "bands": [
+    "2-6",
+    "7-12",
+    "8-12",
+    "8-19",
+    "13-18",
+    "19-23",
+    "13-23",
+    "2-23"
+  ],
+  "threads": 4,
+  "batch_size": 64,
+  "audit_check": {
+    "passed": true,
+    "schema_version": 1,
+    "reviews_passed": true,
+    "replay_max_abs_err": 0.0,
+    "replay_tolerance": 0.0001,
+    "physical_max_base_error": 0.0,
+    "godas_truth_max_abs_err": 0.0,
+    "model_seed_states_replayed": 20,
+    "unique_windows": 429,
+    "freeze_digest_matched": true,
+    "predictions_digest_matched": true,
+    "selection_digest_matched": true
+  },
+  "freeze_check": {
+    "passed": true,
+    "version": 1,
+    "weights_checked": 10,
+    "weights_matched": 10,
+    "done_manifests_checked": 10,
+    "done_manifests_matched": 10,
+    "weight_sha256": {
+      "B": {
+        "42": "3b156234a9bd53d2b80279508813c7b4c231924977b05fe6e51c2ccab288bbb4",
+        "43": "fdbccb9a4084795233d0f0403189b8e763b02097e4b90f7b119ed8030431aad0",
+        "44": "3d249e77fa6291bf51cba8ef70e63f3a8841c1d3451edac1dbcb2bcc9b674359",
+        "45": "9654b9a057f309e4a496774192ce92e439170f1f49dc8a0943a811fab02ffd4e",
+        "46": "ec44744c6296ca5fc4646524434a15d68e623617918074dd2447277c82d6e584"
+      },
+      "C": {
+        "42": "96a3a5a60b175d2a9aa72e1a2eadbd1fb8fc697cb7b092a6c500d7390a1cd504",
+        "43": "72c3ef930f7fbb7e7dcbe2d4ff7b5faed99c8c16e4e989ee7558eeb24520d0ee",
+        "44": "bc55da18fea484c5c81742dcd2ff4ded0e3624efcc4ef9181f4564a2a3168b12",
+        "45": "191bbd16c01eec634611c047fea2d230a4be0dc65e77e459e5a01bc6f958b697",
+        "46": "51e99463a336e67b2ab9998d172e5d77cfbdc011b8903ecac92279e6a17a8ba0"
+      }
+    }
+  },
+  "data_and_truth_check": {
+    "passed": true,
+    "n_issues": 429,
+    "causality_ok": true,
+    "min_origin_to_target_start_months": 1,
+    "no_future_lookup": true,
+    "reconstructed_truth_max_abs_err": 0.0,
+    "truth_tol": 1e-05,
+    "truth_finite": true
+  },
+  "baseline_check": {
+    "passed": true,
+    "tol": 0.0001,
+    "max_abs_err_by_model_seed": {
+      "B": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      },
+      "C": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      }
+    },
+    "max_abs_err_overall": 0.0
+  },
+  "hook_checks": {
+    "passed": true,
+    "recheck_tol": 1e-06,
+    "max_post_hook_baseline_err": 0.0,
+    "model_b_routing_dependencies": [
+      "local_features_with_conv_biases",
+      "static_coords_lat_sinlon_coslon",
+      "static_log_cos_lat",
+      "static_wet_any_mask"
+    ],
+    "model_b_routing_depends_on_calendar_month": false,
+    "interventions": {
+      "B_flatwrite": {
+        "42": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0,
+          "max_area_mean_err": 5.9507427652150113e-08,
+          "max_within_wet_std": 2.220446049250313e-16,
+          "max_dry_abs": 0.0
+        },
+        "43": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0,
+          "max_area_mean_err": 5.8086524035161347e-08,
+          "max_within_wet_std": 2.220446049250313e-16,
+          "max_dry_abs": 0.0
+        },
+        "44": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0,
+          "max_area_mean_err": 5.8147187509405285e-08,
+          "max_within_wet_std": 2.220446049250313e-16,
+          "max_dry_abs": 0.0
+        },
+        "45": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0,
+          "max_area_mean_err": 5.9560159026972315e-08,
+          "max_within_wet_std": 2.220446049250313e-16,
+          "max_dry_abs": 0.0
+        },
+        "46": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0,
+          "max_area_mean_err": 4.7363809763112386e-08,
+          "max_within_wet_std": 2.220446049250313e-16,
+          "max_dry_abs": 0.0
+        }
+      },
+      "B_nowrite": {
+        "42": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "43": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "44": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "45": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "46": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        }
+      },
+      "B_static": {
+        "42": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "43": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "44": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "45": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        },
+        "46": {
+          "hooks_restored_clean": true,
+          "post_hook_baseline_max_abs_err": 0.0
+        }
+      }
+    }
+  },
+  "input_intervention_checks": {
+    "t300_standardization": "none_raw_anomalies_deg_c",
+    "frame_order": "oldest_first_f0_f1_f2",
+    "verified_on_single_pass": true,
+    "smooth": {
+      "passed": true,
+      "split_lon_deg": 200.0,
+      "lat_bounds_deg": [
+        -5.0,
+        5.0
+      ],
+      "lon_bounds_deg": [
+        120.0,
+        280.0
+      ],
+      "tol_used": 5.487940788269043e-05,
+      "n_issues_checked": 429,
+      "west_wet_cells": 48,
+      "east_wet_cells": 51,
+      "west_mean_max_abs_err": 8.51415813407641e-08,
+      "east_mean_max_abs_err": 9.824942637237655e-08,
+      "h_mean_max_abs_err": 7.182366620894776e-08,
+      "ew_diff_max_abs_err": 1.1497622942613361e-07,
+      "h_trend_max_abs_err": 1.1283371176284973e-07,
+      "ew_trend_max_abs_err": 1.7619424763637426e-07,
+      "west_within_std_max": 4.440892098500626e-16,
+      "east_within_std_max": 2.220446049250313e-16,
+      "ssta_max_abs_diff": 0.0,
+      "outside_h_max_abs_diff": 0.0,
+      "dry_t300_max_abs_diff": 0.0
+    },
+    "reverse": {
+      "passed": true,
+      "f0_vs_orig_f1_max_abs_err": 0.0,
+      "f1_vs_orig_f0_max_abs_err": 0.0,
+      "f2_unchanged_max_abs_err": 0.0,
+      "month_unchanged": true
+    },
+    "repeat": {
+      "passed": true,
+      "f0_vs_orig_f2_max_abs_err": 0.0,
+      "f1_vs_orig_f2_max_abs_err": 0.0,
+      "f2_unchanged_max_abs_err": 0.0,
+      "month_unchanged": true
+    }
+  },
+  "physical_reference_check": {
+    "passed": true,
+    "artifacts_checked": 10,
+    "sidecars_checked": 10,
+    "truth_max_abs_err": 0.0,
+    "s0_cross_model_seed_max_abs_err": 0.0,
+    "h_cross_model_seed_max_abs_err": 0.0,
+    "s0_recomputed_max_abs_err": 0.0,
+    "h_recomputed_max_abs_err": 0.0,
+    "base_vs_recomputed_max_abs_err_by_model_seed": {
+      "B": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      },
+      "C": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      }
+    },
+    "base_vs_eval_max_abs_err_by_model_seed": {
+      "B": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      },
+      "C": {
+        "42": 0.0,
+        "43": 0.0,
+        "44": 0.0,
+        "45": 0.0,
+        "46": 0.0
+      }
+    }
+  },
+  "finiteness_check": {
+    "passed": true,
+    "probes_and_physical_all_finite": true,
+    "probes_all_finite": true,
+    "probes_array_count": 11,
+    "physical_all_finite": true,
+    "csv_all_finite": true,
+    "csv_nonfinite_row_count": 0
+  },
+  "scoring_definition": {
+    "order": "ensemble_mean_then_score_equal_cells",
+    "sd_definition": "population_sd_ddof_0",
+    "sd_ratio_definition": "std_pred_over_std_obs_equal_cell_mean",
+    "pred_diff_rms_definition": "sqrt_of_mean_squared_diff_pooling_year_season_lead_within_band_on_ensemble"
+  },
+  "scientific_disclaimers": {
+    "b_nowrite_and_b_static": "B_nowrite and B_static are frozen-weight hook interventions on model B, NOT retrained S models. They do not establish causal contributions and only probe B sensitivity to ocean-state-dependent routing and global versus spatial write-back terms.",
+    "ood_input_interventions": "B_smooth, C_smooth, B_reverse, C_reverse, B_repeat, and C_repeat construct out-of-distribution (OOD) inputs that break natural spatial fine structure or short-term temporal evolution. Output shifts reflect sensitivity on perturbed inputs rather than physical causal climate effects.",
+    "physical_proxies_note": "S0 and H loaded from previous physical archives are final-input-month hydrographic anomaly proxies rather than neural forecasts, retained strictly as descriptive fair-comparison references alongside previous physical baselines and probes.",
+    "hindcast_limitation": "GODAS 1984-2017 is a previously examined historical hindcast interval; this run performs no retraining, no model selection, and no 2018-onward holdout test."
+  }
+}
