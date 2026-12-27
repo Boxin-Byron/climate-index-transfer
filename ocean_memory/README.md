@@ -76,10 +76,14 @@ python -B -m ocean_memory.response --root "$RUN" --previous "$OLD" --data data \
   --out "$RUN/response" --threads 4 --batch-size 32
 python -B -m scripts.memory_directions --root "$RUN" --previous "$OLD" --data data \
   --out "$RUN/directions"
+python -B -m scripts.memory_asymmetry --root "$RUN" --previous "$OLD" --data data \
+  --out "$RUN/asymmetry.csv"
 python -B -m ocean_memory.plots --root "$RUN" --out "$RUN/figures"
 ```
 
 The five-element seed axis in the metrics tables is indexed 0 through 4, corresponding to seeds 42 through 46. Only the locked primary is tested for advancement. The supplemental checks below do not enter the gate.
+
+The retrospective asymmetry check is specific to the signed D2 experiment. For leads 13–23 it retains cells with both warm and cold pairs in **both** GODAS and SODA. The `per_h` rows divide the mean target contrast by the mean initial upper-ocean temperature contrast within a cell and starting state, before averaging across cells. Each resample recomputes the shared cells. The two archives use separate year-block draws.
 
 ## Independent checks on transfer and ensemble size
 
