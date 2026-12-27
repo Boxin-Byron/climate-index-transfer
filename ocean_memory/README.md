@@ -100,10 +100,11 @@ python -B -m scripts.score_memory_members score --root "$RUN" --out "$RUN/member
 
 Earlier seeds 42–46 are counted once. Keep the original signed predictions for these five members. The new seed-42 replay checks both the epoch-4 and the updated model weights. The 40-member comparison isolates how adding initializations affects the B and C recipes. Ham additionally combines multiple model widths trained for individual season–lead targets.
 
-## Redrawing the four core figures
+## Redrawing the figures
 
-The four PNG and SVG figures can be generated using public tables alone, without any weights or original data.
+The four core figures and two supplementary figures can be generated using public tables alone, without any weights or original data. Use fresh output directories. The second command also requires the completed 40-member tables.
 
 ```bash
 python -B -m ocean_memory.plots --root results/ocean_memory --out runs/new-figures
+python -B -m scripts.plot_memory_mechanisms --root results/ocean_memory --out runs/new-mechanism-figures
 ```
