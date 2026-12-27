@@ -87,3 +87,10 @@
 [判定记录](results/ocean_memory/scores/gate.json) · [全部设置与对照](results/ocean_memory/scores/bands.csv) · [迁移强度](results/ocean_memory/retention_summary.csv) · [成员分散与验证误差](results/ocean_memory/development_spread.csv) · [初始温度的五个方向](results/ocean_memory/directions/directions.csv) · [干预与重训区间](results/ocean_memory/contrasts/estimates.csv)
 
 原架构的成员数核查只用于解释初值敏感性，不作为更换 D2 的依据。全部工作限于第一阶段。
+
+## 2026-12-27 UTC · 第一阶段物理读取实验
+
+保持[第二轮的结论](results/ocean_memory/README.md)和晋级候选。根据历史差异提出[预先固定的机制实验](https://github.com/Boxin-Byron/climate-index-transfer/commit/b1917876efa64f52ee849cf1eb133ac1c6476e9d)。保留 C 的局地特征和全部时空位置，只让起报季节及赤道上层温度在 softmax 前改变注意力分数。[结构图](docs/routing-architecture.svg)和[执行说明](ocean_routing/README.md)区分 E0、E1、E2 三组输入。主比较为 E2 与同训练设置的 C，预训练第 4 轮、全量迁移 72 步。只在原 SODA 开发期比较。
+
+- [固定训练版本](https://github.com/Boxin-Byron/climate-index-transfer/commit/fd744062e7107f98243af7138f31a5e7fad7168b)在计算节点通过 12 项模型及训练合成测试。再次按真实资料核对 5 份 C 开发记录及各训练段的资料摘要。初始偏置全为零时，在一个拟合批次比较 E2 开启与关闭该通路的前向，最大绝对差约 4.77 × 10⁻⁷ ℃，偏置梯度有限且非零。
+- B、C 的 40 成员补充核查保持原配方独立运行。两组种子 42 从头训练后的预训练和迁移权重，与原记录逐字节相同。复核副本不计入集合。

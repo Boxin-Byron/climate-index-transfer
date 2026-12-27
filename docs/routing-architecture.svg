@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1090" viewBox="0 0 1600 1090" role="img" aria-labelledby="title desc">
+  <title id="title">Reading the Pacific heat distribution with spatial attention</title>
+  <desc id="desc">E0, E1 and E2 preserve the C sea temperature encoder. A calendar and optional thermal state set the coefficients of three fixed equatorial maps. Shared across the three input frames, their weighted sum shifts the attention logits before the softmax. Forecasts do not receive a separate scalar correction.</desc>
+  <rect x="0" y="0" width="1600" height="1090" rx="0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0"/>
+  <text x="36" y="48" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#102A43" text-anchor="start">Reading the Pacific heat distribution with spatial attention</text>
+  <text x="36" y="86" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="400" fill="#506477" text-anchor="start">Three observed months    /    Niño3.4 forecasts at leads 2–23 months    /    E0, E1 and E2 share the C encoder</text>
+  <rect x="28" y="109" width="1544" height="245" rx="14" fill="#F4F8FB" stroke="#C8D7E1" stroke-width="2"/>
+  <text x="52" y="146" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102A43" text-anchor="start">1   Encode the observed temperature fields</text>
+  <rect x="51" y="169" width="278" height="151" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="190" y="204" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Ocean input</text>
+  <text x="190" y="239" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">SSTa and T300a</text>
+  <text x="190" y="272" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">3 × 2 × 24 × 72</text>
+  <text x="190" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Wet masks by field</text>
+  <path d="M332 245h33" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M361 237l12 8 -12 8z" fill="#506477"/>
+  <rect x="376" y="169" width="352" height="151" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="552" y="204" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Two local CNN branches</text>
+  <text x="552" y="239" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Raw fields + monthly changes</text>
+  <text x="552" y="272" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">2 × 2 patches, 80 channels</text>
+  <text x="552" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Position and calendar</text>
+  <path d="M731 245h33" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M760 237l12 8 -12 8z" fill="#506477"/>
+  <rect x="775" y="169" width="342" height="151" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="946" y="204" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Two axial blocks</text>
+  <text x="946" y="239" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Time, longitude and latitude</text>
+  <text x="946" y="272" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">3 × 12 × 36 tokens</text>
+  <text x="946" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Four attention heads</text>
+  <path d="M1120 245h33" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M1149 237l12 8 -12 8z" fill="#506477"/>
+  <rect x="1164" y="169" width="381" height="151" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="1354.5" y="204" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Memory for the readout</text>
+  <text x="1354.5" y="239" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">1,296 keys and values</text>
+  <text x="1354.5" y="272" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">80 channels per token</text>
+  <text x="1354.5" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Dry patches excluded</text>
+  <rect x="28" y="378" width="1544" height="405" rx="14" fill="#FFFFFF" stroke="#C8D7E1" stroke-width="2"/>
+  <text x="52" y="419" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102A43" text-anchor="start">2   Use the initial ocean state to change where a lead query reads</text>
+  <rect x="50" y="443" width="650" height="309" rx="11" fill="#E9F7F5" stroke="#9CCFC7" stroke-width="2"/>
+  <text x="71" y="480" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#04665F" text-anchor="start">Three spatial patterns</text>
+  <text x="71" y="512" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="400" fill="#506477" text-anchor="start">5°S–5°N    /    120°E to 280°E    /    schematic signs</text>
+  <text x="72" y="564" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#334155" text-anchor="start">Equatorial band</text>
+  <rect x="299" y="544" width="375" height="30" rx="1" fill="#057E73" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="486.5" y="566" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">+</text>
+  <text x="72" y="617" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#334155" text-anchor="start">West − east</text>
+  <rect x="299" y="597" width="188" height="30" rx="1" fill="#057E73" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="393" y="619" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">+</text>
+  <rect x="487" y="597" width="188" height="30" rx="1" fill="#375D88" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="581" y="619" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">−</text>
+  <text x="72" y="670" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#334155" text-anchor="start">Center − band</text>
+  <rect x="299" y="650" width="141" height="30" rx="1" fill="#375D88" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="369.5" y="672" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">−</text>
+  <rect x="440" y="650" width="105" height="30" rx="1" fill="#057E73" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="492.5" y="672" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">+</text>
+  <rect x="545" y="650" width="129" height="30" rx="1" fill="#375D88" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="609.5" y="672" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">−</text>
+  <text x="71" y="716" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="400" fill="#506477" text-anchor="start">T300 wet-area weights summed on 2 × 2 patches.</text>
+  <rect x="741" y="443" width="804" height="309" rx="11" fill="#FFF4EA" stroke="#E2BCA2" stroke-width="2"/>
+  <text x="762" y="480" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#914113" text-anchor="start">Nested controls</text>
+  <text x="1519" y="480" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#914113" text-anchor="end">Extra weights vs C</text>
+  <text x="762" y="514" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="400" fill="#506477" text-anchor="start">Each row includes the previous row's inputs.</text>
+  <text x="763" y="553" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#914113" text-anchor="start">E0</text>
+  <text x="828" y="553" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="start">Lead, last input month and target center month</text>
+  <text x="1516" y="553" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#914113" text-anchor="end">+72</text>
+  <text x="763" y="602" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#914113" text-anchor="start">E1</text>
+  <text x="828" y="602" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="start">Surface and upper ocean, changes, interaction</text>
+  <text x="1516" y="602" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#914113" text-anchor="end">+432</text>
+  <text x="763" y="651" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#914113" text-anchor="start">E2</text>
+  <text x="828" y="651" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="start">Zonal contrasts and their two-month changes</text>
+  <text x="1516" y="651" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#914113" text-anchor="end">+720</text>
+  <path d="M761 675H1524" fill="none" stroke="#E1C7B5" stroke-width="2"/>
+  <text x="762" y="716" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="start">New weights start at zero. Shared weights start as in C.</text>
+  <path d="M485 766v35" fill="none" stroke="#04665F" stroke-width="3"/>
+  <path d="M477 797l8 12 8 -12z" fill="#04665F"/>
+  <path d="M1105 766v35" fill="none" stroke="#914113" stroke-width="3"/>
+  <path d="M1097 797l8 12 8 -12z" fill="#914113"/>
+  <rect x="28" y="812" width="1544" height="250" rx="14" fill="#F4F8FB" stroke="#C8D7E1" stroke-width="2"/>
+  <text x="52" y="851" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#102A43" text-anchor="start">3   Add a bounded spatial bias before the softmax</text>
+  <rect x="50" y="873" width="339" height="128" rx="11" fill="#FFF4EA" stroke="#914113" stroke-width="2.6"/>
+  <text x="219.5" y="908" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#914113" text-anchor="middle">Head × lead × map</text>
+  <text x="219.5" y="943" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Three bounded coefficients</text>
+  <text x="219.5" y="976" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Per head and lead</text>
+  <path d="M392 936h27" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M415 928l12 8 -12 8z" fill="#506477"/>
+  <rect x="430" y="873" width="343" height="128" rx="11" fill="#E9F7F5" stroke="#04665F" stroke-width="2.6"/>
+  <text x="601.5" y="908" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#04665F" text-anchor="middle">Spatial bias</text>
+  <text x="601.5" y="943" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Weighted sum of maps</text>
+  <text x="601.5" y="976" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Shared across all 3 frames</text>
+  <path d="M776 936h27" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M799 928l12 8 -12 8z" fill="#506477"/>
+  <rect x="814" y="873" width="342" height="128" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="985" y="908" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Cross-attention</text>
+  <text x="985" y="943" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Scaled scores + bias → softmax</text>
+  <text x="985" y="976" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Read values, add query</text>
+  <path d="M1159 936h27" fill="none" stroke="#506477" stroke-width="3"/>
+  <path d="M1182 928l12 8 -12 8z" fill="#506477"/>
+  <rect x="1197" y="873" width="348" height="128" rx="11" fill="#FFFFFF" stroke="#305D83" stroke-width="2.6"/>
+  <text x="1371" y="908" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#305D83" text-anchor="middle">Direct forecast</text>
+  <text x="1371" y="943" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">Layer norm and linear head</text>
+  <text x="1371" y="976" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#334155" text-anchor="middle">22 three-month means</text>
+  <text x="52" y="1038" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#506477" text-anchor="start">Intervention    Set the spatial bias to zero while keeping the fitted weights and issue dates fixed.</text>
+</svg>
