@@ -4,6 +4,7 @@
 *.sh text eol=lf
 *.mjs text eol=lf
 *.md text eol=lf
+*.cff text eol=lf
 *.json text eol=lf
 *.toml text eol=lf
 *.csv text eol=lf
@@ -13,4 +14,5 @@
 
 # Preserve the byte stream of Matplotlib paths and csv.writer's CRLF records.
 results/ocean/figures/*.svg -text -diff linguist-generated=true
+results/ocean/state_figures/*.svg -text -diff linguist-generated=true
 results/ocean/scores/*.csv -text whitespace=cr-at-eol

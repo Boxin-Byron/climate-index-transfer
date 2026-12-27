@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the exact repository revision used and the upstream works listed in NOTICE.md."
 title: "Climate Index Transfer — Ocean heat memory and seasonal Niño3.4 hindcasts"
 type: software
+version: "0.1.0"
 authors:
   - name: "Boxin-Byron"
 repository-code: "https://github.com/Boxin-Byron/climate-index-transfer"
