@@ -7,7 +7,6 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.colors import TwoSlopeNorm
 
 BANDS = ('2-6', '7-12', '13-18', '19-23')
 QUARTERS = ('JFM', 'AMJ', 'JAS', 'OND')
@@ -55,8 +54,11 @@ def delta(table, keys, a, b, metric):
 
 
 def heat(ax, arr, limit, title, rows, xlabels, dots=None):
+    # With symmetric limits the linear scale centers zero exactly. A split
+    # normalization can turn out-of-range auto ticks into infinite positions
+    # and hide the colorbar label in Matplotlib 3.5.
     image = ax.imshow(arr, aspect='auto', origin='upper', cmap='RdBu_r',
-                      norm=TwoSlopeNorm(vmin=-limit, vcenter=0, vmax=limit), interpolation='nearest')
+                      vmin=-limit, vmax=limit, interpolation='nearest')
     ax.set_title(title, loc='left'); ax.set_yticks(range(len(rows)), rows)
     ax.set_xticks(range(len(xlabels)), xlabels)
     if dots is not None:

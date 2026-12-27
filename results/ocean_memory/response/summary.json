@@ -1,0 +1,21 @@
+{
+  "primary": "D2",
+  "models": {
+    "D0": "D0",
+    "D1": "D1",
+    "D2": "D2",
+    "D3": "D3",
+    "Dalt": "D2"
+  },
+  "freeze_sha256": "e782e47dd17bdd0273f4b7c03325a21521717407d952cf823fc4b0e094e23251",
+  "predictions_sha256": "f877579978d0d9f34221b001b8acd8bc8228145484b7c5f92a20410f8b99956b",
+  "max_component_and_forecast_error": 3.129243850708008e-07,
+  "delta_c": 0.2,
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 20261226,
+  "bootstrap_block_years": 3,
+  "threads": 4,
+  "batch_size": 32,
+  "pairing": "abs(S0 difference)<=0.25; abs(H difference)>=0.2; warm S0>=0.5; cold S0<=-0.5",
+  "interpretation": "Descriptive local intervention, not retraining or ocean causation. Tilt is area-zero-mean unit RMS. Mixed response unit 1/C; other responses dimensionless. Undefined aggregates are blank."
+}

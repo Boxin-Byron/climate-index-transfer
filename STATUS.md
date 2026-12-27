@@ -72,3 +72,18 @@
 选型记录 SHA-256 为 `efe9eec1732d922a997aa455cf03bfa28749c1daaab0d791c7521956e77e2514`。公开开发汇总表 SHA-256 为 `95e6da22adeb5d0ce64c27819880b42431b7c3a9bab6b15b28ed7efa35162336`。后续只按冻结方案评估，40 成员实验不替换原五初值主模型。目标首年 2018 起的资料继续保留。
 
 [选型敏感性](results/ocean_memory/selection_stability.csv)在主模型锁定后计算。逐次去掉连续三个验证首年，21 次排序都由第 4 轮的 D2 排在首位，其中 13 次仍为全量迁移 144 步，另外 8 次为不同迁移范围下的 240 步。逐次留出一个初值，5 次也都是第 4 轮 D2 在前，其中 4 次为原设置。各子集高度重叠，全量 144 步的结果保留。
+
+## 2026-12-27 UTC · 第二轮锁定历史回报
+
+[开发期锁定记录](https://github.com/Boxin-Byron/climate-index-transfer/commit/b387ffba1b27548bb880b1a71a0be48139a40341)先于本轮新模型的历史预报。全部 60 次重训完成后统一签收，独立程序从 429 个不同的起报窗口重算 60 份历史预报，最大绝对差为 0 ℃。BR、CR 与首轮 B、C 的五个预报成员也逐项一致。冻结记录和历史预报的 SHA-256 见[响应核对](results/ocean_memory/response/summary.json)。
+
+**D2 未达标。** 1984–2017 年 GODAS 历史回报的全表平均相关为 0.5818，RMSE 为 0.6868 ℃。按时效汇总，相对 Ham 只有 2–6 个月五个时效双优。相对同预算 Hu 风格对照，整体两项改善，但覆盖不足。晋级规则保持不变。
+
+| 参照 | D2 减参照的 Δr | ΔRMSE (℃) | 双优时效 | 双优季节 | 双优格数 |
+|:--|--:|--:|--:|--:|--:|
+| Ham | −0.02822 | −0.00807 | 5/22 | 0/12 | 93/264 |
+| Hu 改编版 | +0.04103 | −0.03931 | 18/22 | 12/12 | 177/264 |
+
+[判定记录](results/ocean_memory/scores/gate.json) · [全部设置与对照](results/ocean_memory/scores/bands.csv) · [迁移强度](results/ocean_memory/retention_summary.csv) · [成员分散与验证误差](results/ocean_memory/development_spread.csv) · [初始温度的五个方向](results/ocean_memory/directions/directions.csv) · [干预与重训区间](results/ocean_memory/contrasts/estimates.csv)
+
+原架构的成员数核查只用于解释初值敏感性，不作为更换 D2 的依据。全部工作限于第一阶段。

@@ -86,6 +86,20 @@ class PlotTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             plots.main(['--root',str(self.root),'--out',str(self.out)])
 
+    def test_symmetric_colorbar_has_finite_label_and_tick_positions(self):
+        fig = plots.gap(self.root)
+        try:
+            norm = fig.axes[2].images[0].norm
+            self.assertEqual(norm.vmin, -norm.vmax)
+            np.testing.assert_allclose(norm([norm.vmin, 0.0, norm.vmax]), [0.0, 0.5, 1.0])
+            self.assertTrue(np.isfinite(norm([1.1 * norm.vmin, 1.1 * norm.vmax])).all())
+            fig.canvas.draw()
+            axis = fig.axes[-1].yaxis
+            self.assertEqual(axis.get_label_text(), 'Δr')
+            self.assertTrue(np.isfinite(axis.label.get_position()).all())
+        finally:
+            plots.plt.close(fig)
+
     def test_missing_origin_values_use_neutral_scale(self):
         rows = plots.read(self.root/'previous_scores/origins.csv', ('r',))
         for row in rows:

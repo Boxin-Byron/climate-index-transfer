@@ -1,0 +1,228 @@
+{
+  "primary": "D2",
+  "coverage_met": false,
+  "advance_authorized": false,
+  "models_scored": [
+    "B",
+    "C",
+    "Hu",
+    "Ham",
+    "B0",
+    "BH",
+    "BR",
+    "BU",
+    "C2",
+    "CH",
+    "CR",
+    "D0",
+    "D1",
+    "D2",
+    "D3",
+    "Dalt"
+  ],
+  "references_present": [
+    "Ham",
+    "Hu",
+    "B",
+    "C"
+  ],
+  "bands": [
+    "2-6",
+    "7-12",
+    "8-12",
+    "8-19",
+    "13-18",
+    "19-23",
+    "13-23",
+    "2-23"
+  ],
+  "n_years": 34,
+  "n_seasons": 12,
+  "n_leads": 22,
+  "n_cells": 264,
+  "n_boot": 10000,
+  "seed": 20261226,
+  "thresholds": {
+    "min_lead_wins": 20,
+    "min_season_wins": 11,
+    "min_cell_wins": 212
+  },
+  "primary_vs_ham": {
+    "reference": "Ham",
+    "present": true,
+    "lead_wins": 5,
+    "lead_total": 22,
+    "season_wins": 0,
+    "season_total": 12,
+    "cell_wins": 93,
+    "cell_total": 264,
+    "r_lead_wins": 5,
+    "rmse_lead_wins": 7,
+    "r_season_wins": 0,
+    "rmse_season_wins": 7,
+    "r_cell_wins": 109,
+    "rmse_cell_wins": 133,
+    "n_lead_r_undef": 0,
+    "n_season_r_undef": 0,
+    "n_cell_r_undef": 0,
+    "global_r_win": false,
+    "global_rmse_win": true,
+    "global_win": false,
+    "all_cells_finite": true,
+    "coverage_met": false,
+    "delta_r": -0.028223383132656155,
+    "delta_rmse": -0.008066529861294858,
+    "delta_mse": -0.003867228056317562,
+    "delta_mse_bias2": -0.00032256327791162134,
+    "delta_mse_reg": -0.029301436737436126,
+    "delta_mse_uncorr": 0.02575677195903009,
+    "r_lo": -0.08416205610854689,
+    "r_hi": 0.029921103389254012,
+    "rmse_lo": -0.04325339631531355,
+    "rmse_hi": 0.03169796634617357,
+    "r_bonf_lo": -0.1008879444891644,
+    "r_bonf_hi": 0.04818290926214231,
+    "rmse_bonf_lo": -0.050862875520641414,
+    "rmse_bonf_hi": 0.04161060652738073,
+    "r_n_undef_boot": 0,
+    "rmse_n_undef_boot": 0
+  },
+  "primary_vs_hu": {
+    "reference": "Hu",
+    "present": true,
+    "lead_wins": 18,
+    "lead_total": 22,
+    "season_wins": 12,
+    "season_total": 12,
+    "cell_wins": 177,
+    "cell_total": 264,
+    "r_lead_wins": 19,
+    "rmse_lead_wins": 19,
+    "r_season_wins": 12,
+    "rmse_season_wins": 12,
+    "r_cell_wins": 186,
+    "rmse_cell_wins": 200,
+    "n_lead_r_undef": 0,
+    "n_season_r_undef": 0,
+    "n_cell_r_undef": 0,
+    "global_r_win": true,
+    "global_rmse_win": true,
+    "global_win": true,
+    "all_cells_finite": true,
+    "coverage_met": false,
+    "delta_r": 0.04103391032880921,
+    "delta_rmse": -0.03930854105208925,
+    "delta_mse": -0.04973202643644281,
+    "delta_mse_bias2": 0.0050295638865901025,
+    "delta_mse_reg": -0.00854019230174425,
+    "delta_mse_uncorr": -0.046221398021288884,
+    "r_lo": -0.049634326775901225,
+    "r_hi": 0.12380305024103545,
+    "rmse_lo": -0.0833755383103847,
+    "rmse_hi": 0.01036755073138277,
+    "r_bonf_lo": -0.07272945290391672,
+    "r_bonf_hi": 0.1432248440065017,
+    "rmse_bonf_lo": -0.09434649998066148,
+    "rmse_bonf_hi": 0.023756389834999253,
+    "r_n_undef_boot": 0,
+    "rmse_n_undef_boot": 0
+  },
+  "undefined_summary": {
+    "B": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "C": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "Hu": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "Ham": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "B0": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "BH": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "BR": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "BU": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "C2": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "CH": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "CR": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "D0": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "D1": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "D2": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "D3": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    },
+    "Dalt": {
+      "n_r_undef": 0,
+      "n_sd_ratio_undef": 0,
+      "n_nrmse_undef": 0,
+      "any_undef": false
+    }
+  }
+}
