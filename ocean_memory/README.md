@@ -43,6 +43,8 @@ done
 
 python -B -m ocean_memory.select --root "$RUN" --previous "$OLD"
 python -B -m validation.replay_memory --stage selection --root "$RUN" --previous "$OLD"
+python -B -m scripts.memory_selection_stability --root "$RUN" --previous "$OLD" \
+  --out "$RUN/selection_stability.csv"
 for label in BR CR BH CH B0 BU C2 D0 D1 D2 D3 Dalt; do
   for seed in {42..46}; do
     python -B -m ocean_memory.training refit --root "$RUN" --previous "$OLD" \
@@ -53,6 +55,8 @@ python -B -m ocean_memory.evaluate freeze --root "$RUN" --previous "$OLD"
 ```
 
 Keep failed logs. After interruption a newly pretrained architecture can resume an intact pretraining epoch with `--resume` and the same source revision and arguments. Never resume a completed model. B and C use the previous epoch-4 checkpoint, so they do not have a recovery trajectory. Full retraining controls BR and CR must reproduce the earlier forecast archive. The head-only controls BH and CH use exactly the same weights at step zero. Each refit reconstructs the selection from its signed development inputs before reading the full SODA training period.
+
+The stability check only reads the locked development records. It repeats the ranking for the 21 ways of omitting a contiguous three-year validation block and the five ways of omitting one initialization. Each gap is relative to the lowest mean single-initialization RMSE on the retained sample. These overlapping subsets cannot serve as independent validation periods. No refit depends on this diagnostic.
 
 ## Locked hindcast and interpretation
 
