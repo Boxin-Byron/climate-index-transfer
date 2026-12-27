@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Ocean memory forecast architecture</title>
+  <desc id="desc">Shared local monthly encoding, ordered patch memory, area aggregated region attention, seasonal lead readout, physical state terms, and D0 to D3 additive factors.</desc>
+  <rect x="0" y="0" width="1600" height="1000" fill="#FFFFFF"/>
+  <text x="40" y="52" font-family="DejaVu Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#102A43">Ocean memory forecasts</text>
+  <text x="40" y="84" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569">Three ordered input months · direct Niño3.4 targets at leads 2–23 months</text>
+
+  <rect x="28" y="105" width="1544" height="365" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="48" y="139" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#102A43">1  Shared memory encoder and forecast readout</text>
+
+  <rect x="48" y="174" width="170" height="208" rx="12" fill="#F4F7FA" stroke="#1B3A5C" stroke-width="2.5"/>
+  <text x="133" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#102A43" text-anchor="middle">Input</text>
+  <text x="133" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">SSTa, T300a</text>
+  <text x="133" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">3 input months</text>
+  <text x="133" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">24 × 72 grid</text>
+  <text x="133" y="342" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">Fields + Δ</text>
+  <text x="133" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">Wet masks</text>
+
+  <path d="M 218 278 L 240 278" fill="none" stroke="#1B3A5C" stroke-width="3"/>
+  <polygon points="238,272 250,278 238,284" fill="#1B3A5C"/>
+  <rect x="250" y="174" width="218" height="208" rx="12" fill="#EAF6F6" stroke="#0E7C7B" stroke-width="2.7"/>
+  <text x="359" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#0B6665" text-anchor="middle">Local CNN</text>
+  <text x="359" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#102A43" text-anchor="middle">Shared by month</text>
+  <text x="359" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Three 3 × 3 convs</text>
+  <text x="359" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Local 12 ch</text>
+  <text x="359" y="342" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">Wet mask gate</text>
+  <text x="359" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#0B6665" text-anchor="middle">No early global</text>
+
+  <path d="M 468 278 L 490 278" fill="none" stroke="#0E7C7B" stroke-width="3"/>
+  <polygon points="488,272 500,278 488,284" fill="#0E7C7B"/>
+  <rect x="500" y="174" width="240" height="208" rx="12" fill="#F4F7FA" stroke="#1B3A5C" stroke-width="2.5"/>
+  <text x="620" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#102A43" text-anchor="middle">Ordered patches</text>
+  <text x="620" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">2 × 2 cells</text>
+  <text x="620" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Fields + Δ + CNN</text>
+  <text x="620" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Month phase + masks</text>
+  <text x="620" y="336" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Three-frame mix</text>
+  <text x="620" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43" text-anchor="middle">Temporal patch mix</text>
+
+  <path d="M 740 278 L 762 278" fill="none" stroke="#1B3A5C" stroke-width="3"/>
+  <polygon points="760,272 772,278 760,284" fill="#1B3A5C"/>
+  <rect x="772" y="174" width="215" height="208" rx="12" fill="#F4F7FA" stroke="#1B3A5C" stroke-width="2.5"/>
+  <text x="879" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#102A43" text-anchor="middle">Area pooling</text>
+  <text x="879" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">4 × 4 fine cells</text>
+  <text x="879" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">6 × 18 blocks</text>
+  <text x="879" y="342" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">Wet area · cos(lat)</text>
+  <text x="879" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43" text-anchor="middle">108 region tokens</text>
+
+  <path d="M 987 278 L 1009 278" fill="none" stroke="#0E7C7B" stroke-width="3"/>
+  <polygon points="1007,272 1019,278 1007,284" fill="#0E7C7B"/>
+  <rect x="1019" y="174" width="224" height="208" rx="12" fill="#EAF6F6" stroke="#0E7C7B" stroke-width="2.7"/>
+  <text x="1131" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#0B6665" text-anchor="middle">Self-attention</text>
+  <text x="1131" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Four heads</text>
+  <text x="1131" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Wet area prior</text>
+  <text x="1131" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Region exchange</text>
+  <text x="1131" y="342" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">108 tokens</text>
+  <text x="1131" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#0B6665" text-anchor="middle">Residual block</text>
+
+  <path d="M 1243 278 L 1265 278" fill="none" stroke="#0E7C7B" stroke-width="3"/>
+  <polygon points="1263,272 1275,278 1263,284" fill="#0E7C7B"/>
+  <rect x="1275" y="174" width="270" height="208" rx="12" fill="#FDF4EC" stroke="#B45309" stroke-width="2.7"/>
+  <text x="1410" y="209" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#92400E" text-anchor="middle">Calendar readout</text>
+  <text x="1410" y="243" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Lead 2–23 months</text>
+  <text x="1410" y="274" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Lead + target season</text>
+  <text x="1410" y="305" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155" text-anchor="middle">Season × lead gain</text>
+  <text x="1410" y="342" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569" text-anchor="middle">22 lead-target values</text>
+  <text x="1410" y="369" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#92400E" text-anchor="middle">Gain on values</text>
+
+  <rect x="48" y="402" width="1497" height="48" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="68" y="433" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C">D</text>
+  <text x="110" y="433" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">Three frames fuse locally, then 108 grid regions.</text>
+  <text x="920" y="433" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#0B6665">B</text>
+  <text x="960" y="433" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">Eight adaptive groups per month.</text>
+
+  <rect x="28" y="492" width="1544" height="260" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="48" y="527" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#102A43">2  Explicit state readouts</text>
+  <text x="48" y="559" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569">Area-weighted temperature proxies and contrasts are read for each lead and calendar condition.</text>
+
+  <rect x="48" y="581" width="440" height="143" rx="11" fill="#EAF6F6" stroke="#0E7C7B" stroke-width="2.5"/>
+  <text x="70" y="614" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#0B6665">Common state · all D models</text>
+  <text x="70" y="649" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#102A43">S0  Niño3.4 SSTa · 190–240°E</text>
+  <text x="70" y="679" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#102A43">H  T300a · 120–280°E</text>
+  <text x="70" y="709" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#102A43">West − east H · value, trend, curvature</text>
+
+  <rect x="524" y="581" width="470" height="143" rx="11" fill="#F4F7FA" stroke="#1B3A5C" stroke-width="2.5"/>
+  <text x="546" y="614" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#102A43">Spatial contrasts · D1 and D3</text>
+  <text x="546" y="649" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">SSTa west − central · east − central</text>
+  <text x="546" y="679" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">SSTa north / south − S0</text>
+  <text x="546" y="709" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">T300a central / north / south − H</text>
+
+  <rect x="1030" y="581" width="515" height="143" rx="11" fill="#FDF4EC" stroke="#B45309" stroke-width="2.5"/>
+  <text x="1052" y="614" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#92400E">State interactions · D2 and D3</text>
+  <text x="1052" y="649" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">Example  H × tanh(S0 / 1°C)</text>
+  <text x="1052" y="679" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#334155">Also reverse gate, west − east gates, trend gates</text>
+  <text x="1052" y="709" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#92400E">Learned readout terms · not causal claims</text>
+
+  <rect x="28" y="774" width="1544" height="198" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="48" y="809" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#102A43">3  Matched factor experiment and additive forecast</text>
+
+  <rect x="48" y="828" width="674" height="124" rx="11" fill="#FFFFFF" stroke="#1B3A5C" stroke-width="2.2"/>
+  <text x="68" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43">Variant</text>
+  <text x="166" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43">Network</text>
+  <text x="279" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43">Linear</text>
+  <text x="403" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43">Spatial</text>
+  <text x="550" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#102A43">Interact</text>
+  <line x1="64" y1="862" x2="706" y2="862" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="68" y="879" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C">D0</text>
+  <text x="166" y="879" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="279" y="879" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="403" y="879" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#94A3B8">off</text>
+  <text x="550" y="879" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#94A3B8">off</text>
+  <text x="68" y="902" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C">D1</text>
+  <text x="166" y="902" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="279" y="902" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="403" y="902" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="550" y="902" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#94A3B8">off</text>
+  <text x="68" y="925" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C">D2</text>
+  <text x="166" y="925" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="279" y="925" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="403" y="925" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#94A3B8">off</text>
+  <text x="550" y="925" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#B45309">on</text>
+  <text x="68" y="948" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C">D3</text>
+  <text x="166" y="948" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="279" y="948" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="403" y="948" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#0B6665">on</text>
+  <text x="550" y="948" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#B45309">on</text>
+  <path d="M 722 890 L 746 890" fill="none" stroke="#1B3A5C" stroke-width="2.8"/>
+  <polygon points="744,884 756,890 744,896" fill="#1B3A5C"/>
+  <rect x="756" y="828" width="789" height="124" rx="11" fill="#FFFFFF" stroke="#0E7C7B" stroke-width="2.5"/>
+  <text x="780" y="858" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" fill="#0B6665">22 lead and target-conditioned values · direct additive terms</text>
+  <rect x="780" y="878" width="150" height="48" rx="8" fill="#EAF6F6" stroke="#0E7C7B" stroke-width="1.8"/>
+  <text x="855" y="909" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#0B6665" text-anchor="middle">network</text>
+  <text x="944" y="911" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#475569">+</text>
+  <rect x="968" y="878" width="168" height="48" rx="8" fill="#EAF6F6" stroke="#0E7C7B" stroke-width="1.8"/>
+  <text x="1052" y="909" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#0B6665" text-anchor="middle">linear state</text>
+  <text x="1148" y="911" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#475569">+</text>
+  <rect x="1172" y="878" width="146" height="48" rx="8" fill="#F4F7FA" stroke="#1B3A5C" stroke-width="1.8"/>
+  <text x="1245" y="909" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#1B3A5C" text-anchor="middle">spatial</text>
+  <text x="1326" y="911" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#475569">+</text>
+  <rect x="1350" y="878" width="170" height="48" rx="8" fill="#FDF4EC" stroke="#B45309" stroke-width="1.8"/>
+  <text x="1435" y="909" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" fill="#92400E" text-anchor="middle">interaction</text>
+  <text x="780" y="944" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" fill="#475569">Disabled terms are zero. Only enabled heads are trained and evaluated.</text>
+</svg>
