@@ -16,3 +16,9 @@
 4. 对已有 SODA 1875–1972 目标首年的实况执行同一规则，检验较早资料是否也呈现相同的冷暖对比。只比较同一来源内部的年份。早期海洋观测稀疏，且 SODA 已用于训练和开发，仅作资料敏感性检查，不检验模型的独立预报技巧。
 
 阈值和分带均沿用第一阶段。若删年或资料切换足以改变方向，报告这种不稳定性。若区间跨零，避免确定性的机制判断。
+
+## 结果与复核
+
+[分析结果与图](../results/ocean/state/README.md) · [配对汇总](../results/ocean/state/points.csv) · [分块重抽与删年](../results/ocean/state/stability.csv) · [计算程序](../scripts/ocean_state_pairs.py) · [独立复算](../validation/replay_ocean_states.py)
+
+较迟出现的冷、暖初态差异在 GODAS 上对删年较稳定，但不能跨资料重现。保留限制条件，不改变第一阶段结论。

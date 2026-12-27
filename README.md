@@ -14,7 +14,7 @@
 
 **海表温度相近时，赤道上层海洋的热状态与后续温差有关。** 在提前 13–18 个月的配对中，高低蓄热组的初始海表平均只差 0.001 ℃，目标季实况相差 0.566 ℃，B 的预报相差 0.325 ℃。模型能反映方向，却低估了温差的幅度。
 
-[完整结果与不确定性](results/ocean/) · [时效和季节](results/ocean/figures/skill.png) · [热记忆与扰动](results/ocean/figures/memory.png) · [同权重过拟合诊断](results/ocean/learning_summary.csv) · [独立复核记录](results/ocean/metadata/audit.json)
+[完整结果与不确定性](results/ocean/) · [时效和季节](results/ocean/figures/skill.png) · [热记忆与扰动](results/ocean/figures/memory.png) · [冷暖初态的差异](results/ocean/state/) · [同权重过拟合诊断](results/ocean/learning_summary.csv) · [独立复核记录](results/ocean/metadata/audit.json)
 
 ## 研究设计
 
