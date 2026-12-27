@@ -90,6 +90,8 @@ for m in B C D0 D3; do
   done
 done
 python -B -m scripts.memory_retention summarize --root "$RUN" --out "$RUN/retention_summary.csv"
+python -B -m scripts.memory_spread --root "$RUN" --previous "$OLD" \
+  --stage development --out "$RUN/development_spread.csv"
 
 # The two seed-42 runs are positive controls. Require both before extending the ensemble.
 for s in 42 {47..81}; do
@@ -106,11 +108,31 @@ python -B -m validation.replay_memory_members --root "$RUN" --previous "$OLD" \
   --data data --threads 4 --batch-size 32
 python -B -m scripts.memory_directions --root "$RUN" --previous "$OLD" --data data \
   --members --out "$RUN/member_directions"
+python -B -m scripts.memory_spread --root "$RUN" --previous "$OLD" \
+  --stage members --out "$RUN/member_spread.csv"
 ```
 
 Earlier seeds 42–46 are counted once. Keep the original signed predictions for these five members. The new seed-42 replay checks both the epoch-4 and the updated model weights. The 40-member comparison isolates how adding initializations affects the B and C recipes. Ham additionally combines multiple model widths trained for individual season–lead targets.
 
 The two direction tables use the same five physical features. In each cell, standardize the observations and each ensemble forecast by their own centered total norm. The contribution of a single direction is the product of the observation loading and the forecast loading difference along that direction after removal of S₀ and H. The five single-direction estimates can overlap. Use the joint projection for the additive split. The SODA loading is calculated on different years used for training and gives a sensitivity check only. The delete-three ranges omit contiguous target years without wrapping. They are not confidence intervals.
+
+The spread tables separate the mean member MSE from the ensemble MSE and the spread removed by averaging. The expected MSE columns refer to all equally likely subsets of a given size drawn without replacement. The observed RMSE in the size tables uses disjoint groups in seed order. The two summaries answer different questions.
+
+To compare the observed temperature scales in the two SODA periods, run the following checks on the compute node. The first value for each period is the mean population standard deviation across cells. The second is the mean cell RMSE for a forecast of zero anomaly.
+
+```python
+from pathlib import Path
+
+import numpy as np
+
+from ocean import data
+
+soda = data.load_archive(Path("data"), "SODA")
+for first, stop in ((2, 72), (77, 100)):
+    issues = data.make_issues(soda, first, stop, months=3)
+    y = data.cube(issues, issues.y).astype(np.float64)
+    print(y.std(axis=0).mean(), np.sqrt((y ** 2).mean(axis=0)).mean())
+```
 
 ## Redrawing the figures
 
