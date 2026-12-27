@@ -162,7 +162,9 @@ def data_check(record, expected_counts, expected_names):
         need(set(archive) == {'name', 'arrays', 'sha256'} and archive['name'] == name
              and set(archive['arrays']) == set(ARRAY_NAMES), 'invalid archive manifest')
         lines = [f'archive={name}\n']
-        for key, shape, dtype in zip(ARRAY_NAMES, shapes, ('float32', 'float32', 'bool', 'float64', 'float64')):
+        # The archive loader stores both coordinates as float32 after checking
+        # the NetCDF coordinate values in float64.
+        for key, shape, dtype in zip(ARRAY_NAMES, shapes, ('float32', 'float32', 'bool', 'float32', 'float32')):
             entry = archive['arrays'][key]
             need(set(entry) == {'shape', 'dtype', 'sha256'} and entry['dtype'] == dtype
                  and re.fullmatch('[0-9a-f]{64}', entry['sha256']), 'invalid array metadata')

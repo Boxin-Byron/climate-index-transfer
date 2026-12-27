@@ -20,6 +20,30 @@ except ImportError:
 
 
 class ManifestTests(unittest.TestCase):
+    @unittest.skipIf(np is None, 'NumPy unavailable')
+    def test_archive_receipt_matches_in_memory_coordinate_types(self):
+        from ocean import train
+
+        archive = SimpleNamespace(
+            name='GODAS',
+            fields=np.zeros((1, 456, 2, 24, 72), dtype=np.float32),
+            labels=np.zeros((1, 36, 12), dtype=np.float32),
+            wet=np.ones((1, 2, 24, 72), dtype=bool),
+            lat=np.arange(-55, 65, 5, dtype=np.float32),
+            lon=np.arange(0, 360, 5, dtype=np.float32),
+        )
+        counts = {'hindcast': 429}
+        record = train.build_data_digest([archive], counts)
+        replay.data_check(record, counts, ('GODAS',))
+        self.assertEqual(record['archives']['GODAS']['sha256'], replay.raw_data_hash(archive))
+        for name in ('lat', 'lon'):
+            with self.subTest(coordinate=name):
+                changed = SimpleNamespace(**vars(archive))
+                setattr(changed, name, getattr(archive, name).astype(np.float64))
+                wrong = train.build_data_digest([changed], counts)
+                with self.assertRaisesRegex(ValueError, 'invalid array metadata'):
+                    replay.data_check(wrong, counts, ('GODAS',))
+
     def test_duplicate_and_nonfinite_json_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'done.json'

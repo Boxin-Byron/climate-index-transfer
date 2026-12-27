@@ -70,6 +70,8 @@ python -B -m ocean_memory.contrasts --pred "$P" --probes "$RUN/interventions/pro
   --primary "$PRIMARY" --mode "$MODE" --out "$RUN/contrasts"
 python -B -m ocean_memory.response --root "$RUN" --previous "$OLD" --data data \
   --out "$RUN/response" --threads 4 --batch-size 32
+python -B -m scripts.memory_directions --root "$RUN" --previous "$OLD" --data data \
+  --out "$RUN/directions"
 python -B -m ocean_memory.plots --root "$RUN" --out "$RUN/figures"
 ```
 
@@ -96,9 +98,15 @@ python -B -m scripts.memory_members freeze --root "$RUN" --previous "$OLD"
 python -B -m scripts.score_memory_members predict --root "$RUN" --previous "$OLD" \
   --data data --threads 4 --batch-size 32
 python -B -m scripts.score_memory_members score --root "$RUN" --out "$RUN/member_scores"
+python -B -m validation.replay_memory_members --root "$RUN" --previous "$OLD" \
+  --data data --threads 4 --batch-size 32
+python -B -m scripts.memory_directions --root "$RUN" --previous "$OLD" --data data \
+  --members --out "$RUN/member_directions"
 ```
 
 Earlier seeds 42–46 are counted once. Keep the original signed predictions for these five members. The new seed-42 replay checks both the epoch-4 and the updated model weights. The 40-member comparison isolates how adding initializations affects the B and C recipes. Ham additionally combines multiple model widths trained for individual season–lead targets.
+
+The two direction tables use the same five physical features. In each cell, standardize the observations and each ensemble forecast by their own centered total norm. The contribution of a single direction is the product of the observation loading and the forecast loading difference along that direction after removal of S₀ and H. The five single-direction estimates can overlap. Use the joint projection for the additive split. The SODA loading is calculated on different years used for training and gives a sensitivity check only. The delete-three ranges omit contiguous target years without wrapping. They are not confidence intervals.
 
 ## Redrawing the figures
 

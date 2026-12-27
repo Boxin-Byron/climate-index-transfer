@@ -226,7 +226,9 @@ def score(root, out, n_boot=10000, seed=20261226):
             lead_wins = 0
             for col in range(22):
                 lm = mask[:,col]
-                if lm.any() and np.mean(ar[lm]) > np.mean(br[lm]) and np.mean(ae[lm]) < np.mean(be[lm]): lead_wins += 1
+                if (lm.any() and np.mean(ar[lm, col]) > np.mean(br[lm, col])
+                        and np.mean(ae[lm, col]) < np.mean(be[lm, col])):
+                    lead_wins += 1
             comparisons.append(dict(model=a, reference=b, band=band, delta_r=dr, delta_rmse=de, r_lo=rci[0], r_hi=rci[1], rmse_lo=eci[0], rmse_hi=eci[1], n_boot=n_boot, r_undefined_boot=rn, rmse_undefined_boot=en, lead_wins=lead_wins, lead_total=int(mask.any(axis=0).sum()), cell_wins=int(wins.sum()), n_cells=int(mask.sum()), n_r_undefined=nr, n_rmse_undefined=ne))
     out.mkdir(parents=True, exist_ok=False)
     for name, rows in (('groups.csv',groups), ('signs.csv',signs), ('sizes.csv',size_rows), ('leads.csv',leads), ('comparisons.csv',comparisons)):

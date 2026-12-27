@@ -57,6 +57,42 @@ class MemberScoresTest(unittest.TestCase):
         self.assertEqual(count, 1)
         np.testing.assert_allclose(partial, [0,0], atol=1e-14)
 
+    def test_published_scores_use_each_lead_and_its_selected_months(self):
+        from validation import replay_memory_members as independent
+
+        # B beats Ham at lead 8 for every season. At lead 10 only the
+        # Jul-Sep starts benefit. Averaging all leads would hide both wins.
+        rng = np.random.default_rng(8712)
+        y = np.broadcast_to(rng.normal(size=(34, 12, 1)), m.CUBE).copy()
+        noise = rng.normal(size=m.CUBE)
+        scale = np.full((12, 22), 1.1)
+        scale[:, 8-2] = .03
+        scale[[3, 4, 5], 10-2] = .03  # April-June target starts
+        arrays = dict(
+            truth=y, Ham=y+.4*noise,
+            B=y+scale*noise+.03*rng.normal(size=(40,) + m.CUBE),
+            C=y+.7*rng.normal(size=(40,) + m.CUBE),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / 'members' / 'eval'
+            folder.mkdir(parents=True)
+            np.savez(folder / 'predictions.npz', **arrays)
+            freeze = folder.parent / 'freeze.json'
+            weights = {name: {str(i): f'{i:064x}' for i in m.SEEDS} for name in ('B', 'C')}
+            frozen = dict(models=['B', 'C'], seeds=list(m.SEEDS), weights=weights)
+            freeze.write_text(json.dumps(frozen))
+            receipt = dict(frozen, freeze_sha256=select.digest(freeze),
+                           predictions_sha256=select.digest(folder / 'predictions.npz'))
+            (folder / 'summary.json').write_text(json.dumps(receipt))
+            out = root / 'out'
+            m.score(root, out, n_boot=5)
+            with (out / 'comparisons.csv').open(newline='') as stream:
+                wins = {r['band']: int(r['lead_wins']) for r in csv.DictReader(stream)
+                        if r['model'] == 'B40' and r['reference'] == 'Ham'}
+            self.assertEqual((wins['8-19'], wins['JAS_8-19'], wins['13-18']), (1, 2, 0))
+            independent.check_tables(out, independent.expected_tables(arrays, n_boot=5))
+
     def test_score_partitions_and_counts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); folder = root / 'members' / 'eval'; folder.mkdir(parents=True)
