@@ -1,0 +1,109 @@
+# Reproducing the second ocean-only study
+
+[Research design](PLAN.md) · [Model diagram](../docs/memory-architecture.svg) · [Experiment interfaces](CONTRACT.md) · [Mechanism checks](MECHANISMS.md) · [Historical B/C comparisons](../results/ocean_memory/BASELINES.md)
+
+All commands below run from the repository root on allocated compute nodes. They require the data and reviewed private run produced by [Phase 1.1](../ocean/README.md). The public checkout contains aggregate results only. The original raw fields, weights, per-year targets and predictions stay on the server. There are no additional data sources. Any new large download must use a direct connection on that server.
+
+Use the environment from Phase 1.1. The reference environment was Python 3.9.12, NumPy 1.21.5, SciPy 1.7.3, CPU PyTorch 2.6.0 and Matplotlib 3.5.1. Replace the two example directories with the earlier run and a fresh directory. The serial loops below show the task set. In the actual study, each model and initial seed was scheduled separately in Slurm, with four CPU threads. Finish the whole development set before selection, and all refits before the new evaluation.
+
+## Source checks and earlier forecasts
+
+```bash
+set -euo pipefail
+umask 077
+source .venv/bin/activate
+export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+export NUMEXPR_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+OLD=runs/previous-ocean
+RUN=runs/new-memory
+test -s "$OLD/metadata/audit.json"
+mkdir "$RUN"
+python -B -m ocean.data --data data --out "$RUN/checks"
+P0="$OLD/eval/predictions.npz"
+python -B -m ocean_memory.metrics --pred "$P0" --primary B --out "$RUN/previous_scores"
+python -B -m ocean_memory.signals --previous "$OLD" --pred "$P0" --primary B --out "$RUN/previous_signals"
+python -B -m ocean_memory.projection --previous "$OLD" --pred "$P0" --primary B --out "$RUN/previous_projection"
+python -B -m ocean_memory.intervene --previous "$OLD" --data data --out "$RUN/interventions" --threads 4
+```
+
+Only these earlier hindcasts enter the initial diagnosis. There is no estimation of a new model on those years. Do not replace the original B or C forecasts with any probe.
+
+## Development and refitting
+
+```bash
+for model in B C B0 BU C2 D0 D1 D2 D3; do
+  previous=()
+  if [[ $model == B || $model == C ]]; then previous=(--previous "$OLD"); fi
+  for seed in {42..46}; do
+    python -B -m ocean_memory.training develop --model "$model" --seed "$seed" \
+      --root "$RUN" --data data --threads 4 "${previous[@]}"
+  done
+done
+
+python -B -m ocean_memory.select --root "$RUN" --previous "$OLD"
+python -B -m validation.replay_memory --stage selection --root "$RUN" --previous "$OLD"
+for label in BR CR BH CH B0 BU C2 D0 D1 D2 D3 Dalt; do
+  for seed in {42..46}; do
+    python -B -m ocean_memory.training refit --root "$RUN" --previous "$OLD" \
+      --label "$label" --seed "$seed" --data data --threads 4
+  done
+done
+python -B -m ocean_memory.evaluate freeze --root "$RUN" --previous "$OLD"
+```
+
+Keep failed logs. After interruption a newly pretrained architecture can resume an intact pretraining epoch with `--resume` and the same source revision and arguments. Never resume a completed model. B and C use the previous epoch-4 checkpoint, so they do not have a recovery trajectory. Full retraining controls BR and CR must reproduce the earlier forecast archive. The head-only controls BH and CH use exactly the same weights at step zero. Each refit reconstructs the selection from its signed development inputs before reading the full SODA training period.
+
+## Locked hindcast and interpretation
+
+```bash
+read -r PRIMARY MODE < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); p=d["primary"]; print(p,d["runs"][p]["mode"])' "$RUN/selection.json")
+python -B -m ocean_memory.evaluate predict --root "$RUN" --previous "$OLD" \
+  --data data --threads 4 --batch-size 32
+P="$RUN/eval/predictions.npz"
+python -B -m ocean_memory.metrics --pred "$P" --primary "$PRIMARY" --out "$RUN/scores"
+python -B -m validation.replay_memory --stage final --root "$RUN" --previous "$OLD" \
+  --data data --threads 4 --batch-size 32
+python -B -m ocean_memory.signals --previous "$OLD" --pred "$P" --primary "$PRIMARY" --out "$RUN/signals"
+python -B -m ocean_memory.projection --previous "$OLD" --pred "$P" --primary "$PRIMARY" --out "$RUN/projection"
+python -B -m ocean_memory.contrasts --pred "$P" --probes "$RUN/interventions/probes.npz" \
+  --primary "$PRIMARY" --mode "$MODE" --out "$RUN/contrasts"
+python -B -m ocean_memory.response --root "$RUN" --previous "$OLD" --data data \
+  --out "$RUN/response" --threads 4 --batch-size 32
+python -B -m ocean_memory.plots --root "$RUN" --out "$RUN/figures"
+```
+
+The five-element seed axis in the metrics tables is indexed 0 through 4, corresponding to seeds 42 through 46. Only the locked primary is tested for advancement. The supplemental checks below do not enter the gate.
+
+## Independent checks on transfer and ensemble size
+
+```bash
+for m in B C D0 D3; do
+  for s in {42..46}; do
+    python -B -m scripts.memory_retention run --root "$RUN" --data data --model "$m" --seed "$s" --threads 4
+  done
+done
+python -B -m scripts.memory_retention summarize --root "$RUN" --out "$RUN/retention_summary.csv"
+
+# The two seed-42 runs are positive controls. Require both before extending the ensemble.
+for s in 42 {47..81}; do
+  for m in B C; do
+    python -B -m scripts.memory_members fit --root "$RUN" --previous "$OLD" \
+      --data data --model "$m" --seed "$s" --threads 4
+  done
+done
+python -B -m scripts.memory_members freeze --root "$RUN" --previous "$OLD"
+python -B -m scripts.score_memory_members predict --root "$RUN" --previous "$OLD" \
+  --data data --threads 4 --batch-size 32
+python -B -m scripts.score_memory_members score --root "$RUN" --out "$RUN/member_scores"
+```
+
+Earlier seeds 42–46 are counted once. Keep the original signed predictions for these five members. The new seed-42 replay checks both the epoch-4 and the updated model weights. The 40-member comparison isolates how adding initializations affects the B and C recipes. Ham additionally combines multiple model widths trained for individual season–lead targets.
+
+## Redrawing the four core figures
+
+The four PNG and SVG figures can be generated using public tables alone, without any weights or original data.
+
+```bash
+python -B -m ocean_memory.plots --root results/ocean_memory --out runs/new-figures
+```
