@@ -1,0 +1,61 @@
+{
+  "primary": {
+    "comparison": "E2-C",
+    "mode": "full",
+    "step": 72,
+    "bands": [
+      {
+        "mode": "full",
+        "contrast": "E2-C",
+        "band": "2-23",
+        "delta_r": -0.03463915987471233,
+        "r_low": -0.06864660682002544,
+        "r_high": -0.010384016367496491,
+        "r_undefined_draws": 0,
+        "delta_rmse": 0.015999069648050868,
+        "rmse_low": 0.007734485714956495,
+        "rmse_high": 0.023712033011703666,
+        "rmse_undefined_draws": 0
+      },
+      {
+        "mode": "full",
+        "contrast": "E2-C",
+        "band": "8-19",
+        "delta_r": -0.041383061216704986,
+        "r_low": -0.08904715497107285,
+        "r_high": -0.0028770494922967568,
+        "r_undefined_draws": 0,
+        "delta_rmse": 0.00963036751383517,
+        "rmse_low": -0.0025056290507504634,
+        "rmse_high": 0.02031916310803618,
+        "rmse_undefined_draws": 0
+      },
+      {
+        "mode": "full",
+        "contrast": "E2-C",
+        "band": "13-23",
+        "delta_r": -0.06140906627880971,
+        "r_low": -0.12353743574169788,
+        "r_high": -0.019170019051353737,
+        "r_undefined_draws": 0,
+        "delta_rmse": 0.013510735537940133,
+        "rmse_low": 0.0050857074221473805,
+        "rmse_high": 0.021439383272035196,
+        "rmse_undefined_draws": 0
+      }
+    ],
+    "historical_review_basis": false
+  },
+  "scope": "SODA development only; no deployment or model selection",
+  "receipt": {
+    "reference_selection_sha256": "efe9eec1732d922a997aa455cf03bfa28749c1daaab0d791c7521956e77e2514",
+    "reference_freeze_sha256": "e782e47dd17bdd0273f4b7c03325a21521717407d952cf823fc4b0e094e23251",
+    "members": 15,
+    "reference_members": 5
+  },
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 20261226,
+    "block_years": 3
+  }
+}

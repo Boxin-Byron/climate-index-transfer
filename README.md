@@ -12,7 +12,7 @@
 
 **[第二轮结果](results/ocean_memory/)未达到晋级标准。** 开发期从第 144 步延长到第 240 步，D2 的单成员验证误差增幅较小，长时效的历史回报仍未改善。历史回报平均相关 0.5818、RMSE 0.6868 ℃。相对 Ham 仅 2–6 月五个时效同时改善，双优格为 93/264。B 的相关差集中在 7–9 月起报组。C 的半年温度变化相关较高，冷暖转换命中率却更低。保留全部不利结果，仍只做第一阶段。
 
-[第二轮物理假设与验收](ocean_memory/PLAN.md) · [计算约定](ocean_memory/CONTRACT.md) · [模型结构图](docs/memory-architecture.svg) · [B、C 与 Ham 的误差和演变](results/ocean_memory/BASELINES.md) · [物理读取实验设计](ocean_routing/PLAN.md) · [E 系列结构图](docs/routing-architecture.svg)
+[第二轮物理假设与验收](ocean_memory/PLAN.md) · [计算约定](ocean_memory/CONTRACT.md) · [模型结构图](docs/memory-architecture.svg) · [B、C 与 Ham 的误差和演变](results/ocean_memory/BASELINES.md) · [物理读取实验设计](ocean_routing/PLAN.md) · [E 系列结构图](docs/routing-architecture.svg) · [E 系列开发期结果](results/ocean_routing/)
 
 ## 第一阶段首轮结果
 
