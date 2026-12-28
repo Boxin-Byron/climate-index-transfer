@@ -12,6 +12,10 @@
 
 第四轮采用[地理双支路网络](docs/geo-architecture.svg)，在 302 个地理块上保留末月状态与两次月差。A、B、C 均为按提前量和目标季独立的模型。内层按 2–6、7–12、13–23 个月三个时效段决定预训练与读出修正。外层锁定后核查两支路、固定和学习通道，以及可以由另一支解释的部分。[开发约定](ocean_geo/PLAN.md) · [实现与复现](ocean_geo/README.md)
 
+**[第四轮开发结果](results/ocean_geo/README.md)未支持进入下一阶段。** 2–6 月，三个模型的两条支路都通过整支错移的多重比较核查。13–23 月没有一条支路显示稳定的误差收益。总体表现最好的 A 在 SODA 1950–1972 年的平均 r 为 0.4887，RMSE 为 0.6231 ℃，仍高于第三轮对应模型的 0.6055 ℃。18 项岭修正配对均出现拟合误差降低、内层验证误差升高，九个入选组合均未应用修正。未运行历史回报。
+
+[分支与条件错移](results/ocean_geo/figures/branches.png) · [各时效与目标季](results/ocean_geo/figures/skill.png) · [逐格变化](results/ocean_geo/figures/gains.png) · [独立复核](results/ocean_geo/AUDIT.md)
+
 ## 第一阶段第三轮
 
 [A、B、C 逐格独立训练](ocean_cell/PLAN.md)覆盖提前 2–23 个月和 12 个滚动目标季。每格从头学习完整模型，只输出该格的 Niño3.4。缩减单网容量，并用五成员集合的 SODA 验证误差统一选停点。[逐格预报结构图](docs/cell-architecture.svg) · [训练、独立复核及分批执行](ocean_cell/README.md)
