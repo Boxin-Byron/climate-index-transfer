@@ -6,9 +6,9 @@
 
 ## 一条网络能看到什么
 
-![Geographic model](../docs/cell-proposal.svg)
+![Geographic model](../docs/geo-architecture.svg)
 
-三种网络都先在原 5° 网格上处理两种温度。原海温不会直接拼到 Transformer 或预测层。每条支路提供四个通道，前两个为不带可学习权重的温度空间变换，后两个由卷积、复谱混合或区域注意力学习。将末月和两次月差组成 24 维表示，邻域 Transformer 只沿共同湿格的边界交换信息，经低秩投影得到 16 维区域特征和一个标量预报。图来自训练前设计，以下代码实现本次开发模型。
+三种网络都先在原 5° 网格上处理两种温度。原海温不会直接拼到 Transformer 或预测层。每条支路提供四个通道，前两个为不带可学习权重的温度空间变换，后两个由卷积、复谱混合或区域注意力学习。将末月和两次月差组成 24 维表示，邻域 Transformer 只沿共同湿格的边界交换信息，经低秩投影得到 16 维区域特征和一个标量预报。图中参数量按实现逐张量核对。
 
 | 文件 | 职责 |
 |:--|:--|
@@ -84,3 +84,14 @@ python -B -m validation.check_geo_scores --root "$RUN" --previous "$PREVIOUS" --
 对照项 `_previous` 为第三轮各模型原先选定的第 1 轮、零迁移。 `_source` 固定本次各格所选的预训练权重，保留未经 SODA 岭修正的预报。 `zero` 表示零距平，其相关系数无定义。 `persistence` 表示末月粗格海表温度持续不变。
 
 强暖和强冷按每个目标季在 70 年拟合段的均值加减 1.5 倍总体标准差分别界定。外层按这些阈值归类，使用相对于拟合期季节均值的偏离量。暖事件用正方向，冷事件取反。先在格内平均，再在有事件的格间等权平均。报告目标窗口数和季节覆盖。三月窗口有重叠，不能把窗口数当成独立 ENSO 事件数。
+
+## 从公开统计重画图
+
+这两条命令仅需公开 CSV 和 Matplotlib、NumPy。输出目录可以相同，已有同名文件时程序停止。
+
+```bash
+python -B -m scripts.plot_geo_skill --root results/ocean_geo --out geo-figures
+python -B -m scripts.plot_geo_branches --root results/ocean_geo --out geo-figures
+```
+
+凡使用“模型减对照”的技巧比较，负的 ΔRMSE 表示新模型误差更小。凡使用“错移减正常”的支路诊断，正的 ΔRMSE 表示破坏这条路径后误差更大。四种移位各自算分后再平均。两类数字不作相加。

@@ -8,6 +8,10 @@
 
 [正式计划与物理假设](PLAN.md) · [架构图](docs/ocean-architecture.svg) · [复现实验](ocean/README.md) · [实施进度](STATUS.md) · [早期研究归档](HISTORY.md) · [资料定义](docs/data.md)
 
+## 第一阶段第四轮
+
+第四轮采用[地理双支路网络](docs/geo-architecture.svg)，在 302 个地理块上保留末月状态与两次月差。A、B、C 均为按提前量和目标季独立的模型。内层按 2–6、7–12、13–23 个月三个时效段决定预训练与读出修正。外层锁定后核查两支路、固定和学习通道，以及可以由另一支解释的部分。[开发约定](ocean_geo/PLAN.md) · [实现与复现](ocean_geo/README.md)
+
 ## 第一阶段第三轮
 
 [A、B、C 逐格独立训练](ocean_cell/PLAN.md)覆盖提前 2–23 个月和 12 个滚动目标季。每格从头学习完整模型，只输出该格的 Niño3.4。缩减单网容量，并用五成员集合的 SODA 验证误差统一选停点。[逐格预报结构图](docs/cell-architecture.svg) · [训练、独立复核及分批执行](ocean_cell/README.md)
