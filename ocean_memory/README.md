@@ -114,9 +114,13 @@ python -B -m scripts.memory_directions --root "$RUN" --previous "$OLD" --data da
   --members --out "$RUN/member_directions"
 python -B -m scripts.memory_spread --root "$RUN" --previous "$OLD" \
   --stage members --out "$RUN/member_spread.csv"
+python -B -m scripts.compare_memory_ensembles --root "$RUN" --previous "$OLD" \
+  --out "$RUN/member_context"
 ```
 
 Earlier seeds 42–46 are counted once. Keep the original signed predictions for these five members. The new seed-42 replay checks both the epoch-4 and the updated model weights. The 40-member comparison isolates how adding initializations affects the B and C recipes. Ham additionally combines multiple model widths trained for individual season–lead targets.
+
+The last command is a post-hoc description of B40 and C40 relative to Ham and the five-member Hu control. It uses the previously frozen ensembles, verifies the original comparisons and computes each paired interval directly. It cannot change the primary model or the decision for Phase 1.
 
 The two direction tables use the same five physical features. In each cell, standardize the observations and each ensemble forecast by their own centered total norm. The contribution of a single direction is the product of the observation loading and the forecast loading difference along that direction after removal of S₀ and H. The five single-direction estimates can overlap. Use the joint projection for the additive split. The SODA loading is calculated on different years used for training and gives a sensitivity check only. The delete-three ranges omit contiguous target years without wrapping. They are not confidence intervals.
 
