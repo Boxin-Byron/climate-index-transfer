@@ -144,9 +144,10 @@ for first, stop in ((2, 72), (77, 100)):
 
 ## Redrawing the figures
 
-The four core figures and two supplementary figures can be generated using public tables alone, without any weights or original data. Use fresh output directories. The second command also requires the completed 40-member tables.
+The four core figures, the two mechanism and ensemble figures, and the direct comparison can be generated using public tables alone. Use fresh output directories. The last two commands require the completed 40-member tables.
 
 ```bash
 python -B -m ocean_memory.plots --root results/ocean_memory --out runs/new-figures
 python -B -m scripts.plot_memory_mechanisms --root results/ocean_memory --out runs/new-mechanism-figures
+python -B -m scripts.plot_member_context --root results/ocean_memory --out runs/new-member-figures
 ```

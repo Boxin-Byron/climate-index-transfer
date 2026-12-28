@@ -19,4 +19,5 @@ results/ocean/scores/*.csv -text whitespace=cr-at-eol
 results/ocean_memory/**/*.csv -text whitespace=cr-at-eol
 results/ocean_memory/figures/*.svg -text -diff linguist-generated=true
 results/ocean_memory/mechanism_figures/*.svg -text -diff linguist-generated=true
+results/ocean_memory/member_figures/*.svg -text -diff linguist-generated=true
 results/ocean_routing/scores/*.csv -text whitespace=cr-at-eol
