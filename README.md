@@ -12,6 +12,8 @@
 
 [A、B、C 逐格独立训练](ocean_cell/PLAN.md)覆盖提前 2–23 个月和 12 个滚动目标季。每格从头学习完整模型，只输出该格的 Niño3.4。缩减单网容量，并用五成员集合的 SODA 验证误差统一选停点。[逐格预报结构图](docs/cell-architecture.svg) · [训练、独立复核及分批执行](ocean_cell/README.md)
 
+**[第三轮开发核查](results/ocean_cell/README.md)已完成，历史回报暂停。** 在全部 1,584 个架构、预训练轮次、提前量和目标季的组合中，错移原场直通路径造成的预报变化都最大。固定预训练第 4 轮，C 微调 24 轮后短时效误差上升、长时效的误差点估计下降。[分支图](results/ocean_cell/audit_figures/paths.png) · [时效与误差分解](results/ocean_cell/audit_figures/stopping.png) · [下一版设计，未训练](ocean_cell/DESIGN.md)
+
 ## 第一阶段第二轮
 
 **[第二轮结果](results/ocean_memory/)未达到晋级标准。** 开发期从第 144 步延长到第 240 步，D2 的单成员验证误差增幅较小，长时效的历史回报仍未改善。历史回报平均相关 0.5818、RMSE 0.6868 ℃。相对 Ham 仅 2–6 月五个时效同时改善，双优格为 93/264。B 的相关差集中在 7–9 月起报组。C 的半年温度变化相关较高，冷暖转换命中率却更低。保留全部不利结果，仍只做第一阶段。
