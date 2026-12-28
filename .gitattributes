@@ -23,3 +23,4 @@ results/ocean_memory/member_figures/*.svg -text -diff linguist-generated=true
 results/ocean_routing/scores/*.csv -text whitespace=cr-at-eol
 results/ocean_cell/**/*.csv -text whitespace=cr-at-eol
 results/ocean_cell/figures/*.svg -text -diff linguist-generated=true
+results/ocean_cell/audit_figures/*.svg -text -diff linguist-generated=true
