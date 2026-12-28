@@ -218,17 +218,49 @@ class PublicMemoryStudy(unittest.TestCase):
                 self.assertAlmostEqual(first[k] - second[k], float(q["delta_" + k]), places=10)
         leads = table("member_scores/leads.csv", "model lead")
         seasons = table("scores/seasons.csv", "model season")
-        m = "C40"
-        self.assertTrue(
-            all(float(leads[m, str(l)]["rmse"]) < float(leads["Ham", str(l)]["rmse"]) for l in range(2, 24))
+        # Rebuild the reported marginal results from cells independently of
+        # both lead curves. These are descriptive checks, outside the gate.
+        months = [str(i) for i in range(1, 13)]
+        offsets = [str(i) for i in range(2, 24)]
+        for lead in offsets:
+            ham = average([refs["Ham", s, lead] for s in months], "rmse")
+            c40 = average([ensemble["C40", s, lead] for s in months], "rmse")
+            self.assertAlmostEqual(ham, float(leads["Ham", lead]["rmse"]), places=10)
+            self.assertAlmostEqual(c40, float(leads["C40", lead]["rmse"]), places=10)
+            self.assertLess(c40, ham)
+        for season in months:
+            ham = average([refs["Ham", season, t] for t in offsets], "rmse")
+            c40 = average([ensemble["C40", season, t] for t in offsets], "rmse")
+            self.assertAlmostEqual(ham, float(seasons["Ham", season]["rmse"]), places=10)
+            self.assertLess(c40, ham)
+        improved = sum(
+            float(ensemble["C40", s, t]["rmse"]) < float(refs["Ham", s, t]["rmse"])
+            for s in months for t in offsets
         )
-        self.assertTrue(
-            all(
-                average([ensemble[m, str(s), str(l)] for l in range(2, 24)], "rmse")
-                < float(seasons["Ham", str(s)]["rmse"])
-                for s in range(1, 13)
-            )
-        )
+        self.assertEqual(improved, 204)
+
+    def test_member_mse_terms_are_additive(self):
+        cells = table("member_context/cells.csv", "model season lead")
+        refs = table("scores/cells.csv", "model season lead")
+        spread = table("member_spread.csv", "model n_members band")
+        for (model, n, band), summary in spread.items():
+            if n != "40" or band.startswith("JAS"):
+                continue
+            low, high = map(int, band.split("-"))
+            squared = []
+            for (name, season, lead), row in cells.items():
+                if name != model + "40" or not low <= int(lead) <= high:
+                    continue
+                variance = float(refs["Ham", season, lead]["obs_sd"]) ** 2
+                corr = float(row["r"])
+                bias2 = float(row["bias"]) ** 2
+                amplitude = variance * (float(row["sd_ratio"]) - corr) ** 2
+                unexplained = variance * (1 - corr**2)
+                mse = bias2 + amplitude + unexplained
+                self.assertAlmostEqual(mse, float(row["rmse"]) ** 2, places=10)
+                squared.append(mse)
+            self.assertEqual(len(squared), int(summary["n_cells"]))
+            self.assertAlmostEqual(mean(squared), float(summary["ensemble_mse"]), places=10)
 
     def test_ensemble_comparisons(self):
         leads = table("member_scores/leads.csv", "model lead")

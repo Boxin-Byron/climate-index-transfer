@@ -6,6 +6,8 @@
 
 [训练前方案](../../ocean_memory/PLAN.md) · [物理问题和补充分析的提出时间](../../ocean_memory/MECHANISMS.md) · [历史回报前的选型提交](https://github.com/Boxin-Byron/climate-index-transfer/commit/b387ffba1b27548bb880b1a71a0be48139a40341) · [复现说明](../../ocean_memory/README.md) · [首轮与干预细表](BASELINES.md)
 
+**补充结果。** 将 B、C 分别扩至 40 个初值后，C40 相对 Ham 的全表 RMSE 低 4.28%。逐时效平均的误差在 22 个时效都更低，逐季平均的误差在 12 个目标季也都更低。但相关和误差同时改善的只有 14/22 个时效、8/12 个季节、143/264 格。两项全表差值的配对区间均跨零。这是事后描述，未用来更换 D2。[成员规模和时效对照](MEMBERS.md) · [逐格图](member_figures/context.png) · [复核记录](AUDIT.md)
+
 ## 1　统一验收
 
 历史回报使用 1984–2017 年 GODAS 的 34 个目标首年。对每个时效和目标季先平均成员预报，再跨年求相关 r 和均方根误差 RMSE。汇总分数为 264 个格的等权平均。Ham 是[原作者的 40 成员组合](https://doi.org/10.1038/s41586-019-1559-7)。Hu 是本研究采用相同开发预算的[残差 CNN 改编版](https://doi.org/10.1029/2021GL093531)。B、C、D 与 Hu 在主表均使用五个初值。
@@ -69,6 +71,10 @@ C 减 B 在 13–23 个月沿**西减东 T300a**的贡献为 +0.0104，删三年
 单项间有重叠，不能相加。删三年范围是样本敏感性，跨时期参照项是把 SODA 实况载荷与 GODAS 预报载荷差相乘。它们都不能替代置信区间。SODA 也参与过拟合与开发。温度代理无法单独识别温跃层深度、洋流输送或完整热量收支。
 
 [分解方法](../../ocean_memory/MECHANISMS.md) · [五个方向](directions/directions.csv) · [投影](projection/bands.csv) · [改变投影次序和重抽](projection/differences.csv)
+
+![Projection and retraining checks for B and C](mechanism_figures/mechanisms.png)
+
+图中上排为不同初始状态方向对相关差的贡献，下排比较固定权重改动和从头重训。扩展初值后，C 的东西温差项减至 +0.0039，连续删三年后的范围跨零。该项对不同初值的敏感性说明，不能把 C 的表现完全归因于东西温差。[40 成员物理复核](MEMBERS.md)
 
 ## 4　C 预报半年变化的能力与转相的区别
 

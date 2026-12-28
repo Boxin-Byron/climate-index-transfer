@@ -2,7 +2,7 @@
 
 [实验前计划](../../ocean_routing/PLAN.md) · [结构图](../../docs/routing-architecture.svg) · [复现命令](../../ocean_routing/README.md) · [对应的第二轮研究](../ocean_memory/README.md)
 
-**按预先约定止于 SODA 开发期。** E2 相对 C 在全表和两个重点时效段均为相关下降、误差上升。此处没有新增 GODAS 评分，也没有改动第二轮 D2 的判定。
+**按预先约定止于 SODA 开发期。** 比较点估计，E2 相对 C 在全表和两个重点时效段均为相关下降、误差上升。8–19 月的误差差值区间仍跨零。此处没有新增 GODAS 评分，也没有改动第二轮 D2 的判定。
 
 ## 同样的起报日期和训练机会
 

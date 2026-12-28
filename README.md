@@ -14,6 +14,8 @@
 
 [第二轮物理假设与验收](ocean_memory/PLAN.md) · [计算约定](ocean_memory/CONTRACT.md) · [模型结构图](docs/memory-architecture.svg) · [B、C 与 Ham 的误差和演变](results/ocean_memory/BASELINES.md) · [物理读取实验设计](ocean_routing/PLAN.md) · [E 系列结构图](docs/routing-architecture.svg) · [E 系列开发期结果](results/ocean_routing/)
 
+**[40 成员补充核查](results/ocean_memory/MEMBERS.md)**　用同一批历史日期，C40 比 Ham 的全表平均 RMSE 低 4.28%（0.6652 对 0.6949 ℃）。在 22 个提前量和 12 个目标季分别平均时，误差都更小。全表相关为 0.6211 对 0.6100。两项差值的配对区间都跨零，同时改善的覆盖率仍未达标。该事后比较不替换正式候选。[时效和季节图](results/ocean_memory/member_figures/context.png) · [公开表验算](tests/test_memory_release.py)
+
 ## 第一阶段首轮结果
 
 **未达到双对照晋级条件。** 在 1984–2017 年的历史回报中，开发期锁定的 B 模型平均相关为 0.6099，平均 RMSE 为 0.6730 ℃。与 Ham 原作者集合相比，误差低约 3.2%，相关几乎持平，仅 10/22 个时效、7/12 个目标季和 141/264 格同时改善。与本次同预算 Hu 风格残差 CNN 相比，分别为 22/22、12/12 和 236/264。仍停留在只用海洋温度的第一阶段。
