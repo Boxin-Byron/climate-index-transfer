@@ -24,3 +24,5 @@ results/ocean_routing/scores/*.csv -text whitespace=cr-at-eol
 results/ocean_cell/**/*.csv -text whitespace=cr-at-eol
 results/ocean_cell/figures/*.svg -text -diff linguist-generated=true
 results/ocean_cell/audit_figures/*.svg -text -diff linguist-generated=true
+results/ocean_geo/**/*.csv -text whitespace=cr-at-eol
+results/ocean_geo/figures/*.svg -text -diff linguist-generated=true
