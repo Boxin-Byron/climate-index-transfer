@@ -26,7 +26,7 @@
 ```bash
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 RUN=runs/geo-example
-python -B -m unittest discover -s tests -p 'test_geo_*.py' -v
+python -B -m unittest discover -s tests -p 'test_*geo*.py' -v
 python -B -m ocean_geo.contract --root "$RUN" --data data
 PROTOCOL=$(cat "$RUN/protocol.sha256")
 ```
@@ -48,7 +48,7 @@ SELECTION=$(cat "$RUN/selection.sha256")
 
 ## 外层流程
 
-重拟合只访问截断至 1944 目标首年的 SODA，修正只适用于内层已选迁移的格，其他格的修正严格为零。每个批次执行一次 `refit`，然后全体只执行一次 `freeze`。每个批次再执行一次 `predict`，最后全体只执行一次 `close`。批次的总数可以因阶段而异。
+通过完整 SODA 源档摘要验证后，仅将截断至 1944 目标首年的数据交给重拟合程序，修正只适用于内层已选迁移的格，其他格的修正严格为零。每个批次执行一次 `refit`，然后全体只执行一次 `freeze`。每个批次再执行一次 `predict`，最后全体只执行一次 `close`。批次的总数可以因阶段而异。
 
 ```bash
 python -B -m ocean_geo.assess refit --root "$RUN" --data data --selection "$SELECTION" \
@@ -63,3 +63,24 @@ python -B -m ocean_geo.assess close --root "$RUN"
 `local` 与 `second` 分别指共同局地卷积支路和第二支路。各支路的 `physical` 与 `learned` 分别错移最前、最后两个通道。`conditional` 只错移本支中未被另一支的线性岭回归解释的部分。投影按 70 个拟合年的各地理块单独估计，不使用目标标签或验证年份。条件扰动仍可能生成不自然的组合，只是对冗余的敏感性核查。
 
 热状态诊断沿用[基于两种海洋场的物理定义](../ocean/PHYSICS.md)，不引入外部输入。保持 SSTa 不变，对三帧 T300a 同时加减 0.2 ℃ 乘以同一空间形状。第一种是赤道太平洋一致增温，另一种为西暖东冷、面积均值为零、均方根为 1 的东西再分布。预报的中心差商除数为 0.4 ℃。末输入月 Niño3.4 粗格温度的湿面积平均作为持续性参照。
+
+## 独立重放与汇总
+
+外层重放采用四个互不重叠的分片。在不同队列的物理节点上执行一次各分片的 `run`，待四份完成后再执行一次 `close`。重放使用独立的原始月份索引、增广最小二乘、特征错移和区域权重，不重新训练。
+
+```bash
+python -B -m validation.replay_geo_outer run --root "$RUN" --data data \
+  --workers "$WORKERS" --part "$PART" --parts 4
+python -B -m validation.replay_geo_outer close --root "$RUN" --parts 4
+```
+
+对照限于第三轮已归档的同一 SODA 开发期，`PREVIOUS` 指向其签收目录，所需选择摘要见[开发核查记录](../results/ocean_cell/AUDIT.md)。不读取历史预报。不具备受控训练档案的读者仍可使用公开统计表复核汇总和图中数字。
+
+```bash
+python -B -m ocean_geo.report --root "$RUN" --previous "$PREVIOUS"
+python -B -m validation.check_geo_scores --root "$RUN" --previous "$PREVIOUS" --data data
+```
+
+对照项 `_previous` 为第三轮各模型原先选定的第 1 轮、零迁移。 `_source` 固定本次各格所选的预训练权重，保留未经 SODA 岭修正的预报。 `zero` 表示零距平，其相关系数无定义。 `persistence` 表示末月粗格海表温度持续不变。
+
+强暖和强冷按每个目标季在 70 年拟合段的均值加减 1.5 倍总体标准差分别界定。外层按这些阈值归类，使用相对于拟合期季节均值的偏离量。暖事件用正方向，冷事件取反。先在格内平均，再在有事件的格间等权平均。报告目标窗口数和季节覆盖。三月窗口有重叠，不能把窗口数当成独立 ENSO 事件数。
