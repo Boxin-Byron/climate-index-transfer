@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="970" viewBox="0 0 1600 970" role="img" aria-labelledby="title desc">
+<title id="title">Channel rank and spatial pooling in the geographic readout</title>
+<desc id="desc">Two spatial branches feed same-block temporal fusion and neighbor attention. Projection and wet-area regional pooling precede a scalar forecast. Frozen diagnostics probe channel-rank truncation and within-region spatial contrasts.</desc>
+<rect width="1600" height="970" fill="#ffffff"/>
+<g font-family="Arial" fill="#102A43">
+<text font-family="Arial" x="40" y="55" font-size="36" font-weight="700">Two constraints on the geographic readout</text>
+<text font-family="Arial" x="41" y="91" font-size="22" fill="#506477">Each architecture, rank cap, lead, target season and seed has its own independently trained network.</text>
+<path d="M40 111H1560" stroke="#C8D7E1" stroke-width="2"/>
+<!-- Encoding: branches and blockwise fusion -->
+<text font-family="Arial" x="42" y="151" font-size="24" font-weight="700">1   Spatial and temporal encoding</text>
+<rect x="42" y="177" width="232" height="173" rx="10" fill="#F4F8FB" stroke="#A2B8CB" stroke-width="2"/>
+<text font-family="Arial" x="158" y="211" text-anchor="middle" font-size="23" font-weight="700" fill="#305D83">Three months</text>
+<text font-family="Arial" x="158" y="248" text-anchor="middle" font-size="22">SSTa + T300a</text>
+<text font-family="Arial" x="158" y="282" text-anchor="middle" font-size="20">24 × 72 per field</text>
+<text font-family="Arial" x="158" y="317" text-anchor="middle" font-size="20" fill="#506477">wet masks by field</text>
+<path d="M274 264h25 M299 213v111 M299 213h30 M299 324h30" fill="none" stroke="#506477" stroke-width="3"/>
+<path d="M322 206l11 7-11 7 M322 317l11 7-11 7" fill="#506477"/>
+<rect x="334" y="177" width="344" height="72" rx="8" fill="#E9F7F5" stroke="#04665F" stroke-width="2"/>
+<text font-family="Arial" x="354" y="207" font-size="21" font-weight="700" fill="#04665F">Local branch  ·  4 channels</text>
+<text font-family="Arial" x="354" y="235" font-size="19">Signed zonal means + CNN</text>
+<rect x="334" y="271" width="344" height="112" rx="8" fill="#F4F8FB" stroke="#A2B8CB" stroke-width="2"/>
+<text font-family="Arial" x="354" y="301" font-size="21" font-weight="700" fill="#305D83">Second branch  ·  4 channels</text>
+<text font-family="Arial" x="354" y="327" font-size="19"><tspan fill="#00679E" font-weight="700">A</tspan>  low-mode spectrum</text>
+<text font-family="Arial" x="354" y="351" font-size="19"><tspan fill="#A84604" font-weight="700">B</tspan>  regional exchange</text>
+<text font-family="Arial" x="354" y="375" font-size="19"><tspan fill="#02795D" font-weight="700">C</tspan>  wider convolution</text>
+<path d="M678 213h25v51h26 M678 327h25v-63" fill="none" stroke="#506477" stroke-width="3"/>
+<path d="M722 257l11 7-11 7" fill="#506477"/>
+<rect x="734" y="177" width="381" height="173" rx="10" fill="#F4F8FB" stroke="#A2B8CB" stroke-width="2"/>
+<text font-family="Arial" x="754" y="210" font-size="22" font-weight="700" fill="#305D83">Same-block temporal fusion</text>
+<text font-family="Arial" x="754" y="243" font-size="20">Pool branches into 302 blocks</text>
+<text font-family="Arial" x="754" y="273" font-size="20">Last state + two monthly changes</text>
+<text font-family="Arial" x="754" y="303" font-size="20">8 channels × 3 features = 24</text>
+<text font-family="Arial" x="754" y="333" font-size="19" fill="#506477">Then local neighbor attention</text>
+<path d="M1115 264h60" stroke="#506477" stroke-width="3"/><path d="M1168 257l11 7-11 7" fill="#506477"/>
+<rect x="1181" y="198" width="359" height="133" rx="10" fill="#E9F7F5" stroke="#04665F" stroke-width="2.5"/>
+<text font-family="Arial" x="1360" y="233" text-anchor="middle" font-size="23" font-weight="700" fill="#04665F">Attention output</text>
+<text font-family="Arial" x="1360" y="275" text-anchor="middle" font-size="31" font-weight="700">X  ·  302 × 24</text>
+<text font-family="Arial" x="1360" y="307" text-anchor="middle" font-size="20">blocks × channels</text>
+<!-- Actual readout -->
+<path d="M40 410H1560" stroke="#C8D7E1" stroke-width="2"/>
+<text font-family="Arial" x="42" y="449" font-size="24" font-weight="700">2   Geographic readout</text>
+<text font-family="Arial" x="42" y="481" font-size="20" fill="#506477">Channel projection and spatial pooling act on different axes and can be applied in either order.</text>
+<rect x="42" y="508" width="327" height="124" rx="9" fill="#F4F8FB" stroke="#305D83" stroke-width="2"/>
+<text font-family="Arial" x="62" y="542" font-size="23" font-weight="700" fill="#305D83">Channel projection</text>
+<text font-family="Arial" x="62" y="574" font-size="22">P  ·  d × 24</text>
+<text font-family="Arial" x="62" y="607" font-size="20">XPᵀ  ·  302 × d</text>
+<path d="M369 570h41" stroke="#506477" stroke-width="3"/><path d="M403 563l11 7-11 7" fill="#506477"/>
+<rect x="416" y="508" width="352" height="124" rx="9" fill="#E9F7F5" stroke="#04665F" stroke-width="2"/>
+<text font-family="Arial" x="436" y="542" font-size="23" font-weight="700" fill="#04665F">Common-wet area pooling</text>
+<text font-family="Arial" x="436" y="574" font-size="22">G  ·  8 × 302</text>
+<text font-family="Arial" x="436" y="607" font-size="20">GXPᵀ  ·  8 × d</text>
+<path d="M768 570h41" stroke="#506477" stroke-width="3"/><path d="M802 563l11 7-11 7" fill="#506477"/>
+<rect x="815" y="508" width="322" height="124" rx="9" fill="#F4F8FB" stroke="#305D83" stroke-width="2"/>
+<text font-family="Arial" x="835" y="542" font-size="23" font-weight="700" fill="#305D83">Region coefficients</text>
+<text font-family="Arial" x="835" y="574" font-size="22">V  ·  8 × d</text>
+<text font-family="Arial" x="835" y="607" font-size="20">weighted sum + bias</text>
+<path d="M1137 570h41" stroke="#506477" stroke-width="3"/><path d="M1171 563l11 7-11 7" fill="#506477"/>
+<rect x="1184" y="508" width="356" height="124" rx="9" fill="#E9F7F5" stroke="#04665F" stroke-width="2.5"/>
+<text font-family="Arial" x="1362" y="546" text-anchor="middle" font-size="23" font-weight="700" fill="#04665F">Niño3.4 forecast</text>
+<text font-family="Arial" x="1362" y="585" text-anchor="middle" font-size="26" font-weight="700">ŷ = b + ⟨V, GXPᵀ⟩</text>
+<text font-family="Arial" x="42" y="673" font-size="22" font-weight="700">Equivalent</text>
+<text font-family="Arial" x="174" y="673" font-size="22">M = VP  (8 × 24),    ŷ = b + ⟨M, GX⟩,    rank(M) ≤ d ≤ 8</text>
+<!-- distinct axes -->
+<path d="M40 698H1560" stroke="#C8D7E1" stroke-width="2"/>
+<text font-family="Arial" x="42" y="737" font-size="24" font-weight="700">3   Frozen diagnostics  <tspan font-size="20" font-weight="400" fill="#506477">/  neither is a model input</tspan></text>
+<path d="M804 754V903" stroke="#C8D7E1" stroke-width="2"/>
+<text font-family="Arial" x="42" y="778" font-size="23" font-weight="700" fill="#305D83">CHANNEL AXIS  /  rank constraint</text>
+<text font-family="Arial" x="42" y="814" font-size="20">R2 baseline  ·  R4 main experiment  ·  R8 upper limit</text>
+<text font-family="Arial" x="42" y="846" font-size="20">65, 129 and 257 readout parameters, respectively</text>
+<text font-family="Arial" x="42" y="878" font-size="20">Compare predictions before and after truncating M to rank 2.</text>
+<text font-family="Arial" x="840" y="778" font-size="23" font-weight="700" fill="#04665F">SPACE AXIS  /  within-region pooling</text>
+<text font-family="Arial" x="840" y="814" font-size="20">G averages away block contrasts with GD = 0.</text>
+<text font-family="Arial" x="840" y="846" font-size="20">West-region opposite-sign contrast is assessed</text>
+<text font-family="Arial" x="840" y="878" font-size="20">after attention, with the trained network frozen.</text>
+<path d="M40 920H1560" stroke="#C8D7E1" stroke-width="2"/>
+<text font-family="Arial" x="42" y="952" font-size="19" fill="#506477">All three widths retain the same eight-region spatial pooling.</text>
+</g>
+</svg>

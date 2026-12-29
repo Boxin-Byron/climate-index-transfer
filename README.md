@@ -8,6 +8,12 @@
 
 [正式计划与物理假设](PLAN.md) · [架构图](docs/ocean-architecture.svg) · [复现实验](ocean/README.md) · [实施进度](STATUS.md) · [早期研究归档](HISTORY.md) · [资料定义](docs/data.md)
 
+## 第一阶段第五轮
+
+**八个海区能否分别读出足够多的海洋状态？** A、B、C 仍逐时效、目标季和初值分别训练。对照读出秩上限 2、4、8，在相同主任务中区分通道方向和海区平均造成的信息损失。另用冻结网络检查西太平洋区内的东西差异。研究只使用 CMIP5 和 SODA 开发资料。
+
+[预先约定](ocean_rank/PLAN.md) · [读出结构图](docs/rank-architecture.svg) · [西区空间对比](ocean_rank/WEST.md) · [训练、重放与统计](ocean_rank/README.md)
+
 ## 第一阶段第四轮
 
 第四轮采用[地理双支路网络](docs/geo-architecture.svg)，在 302 个地理块上保留末月状态与两次月差。A、B、C 均为按提前量和目标季独立的模型。内层按 2–6、7–12、13–23 个月三个时效段决定预训练与读出修正。外层锁定后核查两支路、固定和学习通道，以及可以由另一支解释的部分。[开发约定](ocean_geo/PLAN.md) · [实现与复现](ocean_geo/README.md)
