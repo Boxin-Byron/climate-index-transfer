@@ -200,3 +200,11 @@ CMIP5 的 7,920 个新网络均按计划完成四轮。独立程序核对 15,840
 [配对比较](results/ocean_rank/scores/comparisons.csv) · [额外方向](results/ocean_rank/scores/directions.csv) · [分支错移](results/ocean_rank/scores/branch_effects.csv) · [受控热响应](results/ocean_rank/scores/thermal.csv)
 
 独立重放 11,880 份状态并从逐年输出复核 10 张表的 7,846 行。以上仅为开发期证据，不进入回报或下一阶段。
+
+## 西太平洋冻结诊断完成
+
+西区反号矩在全部 2,376 个格与网络宽度组合中都提高了线性设计矩阵的秩。但 13 至 23 月九组比较的校正区间全部含零，加入反号矩后相关点估计全部下降。保持原预报斜率时，九组误差均升高。单用此前 70 年估计偏差、在后 23 年平移预报，长段 RMSE 反而升高 0.073 至 0.085 ℃。
+
+[设计诊断](results/ocean_rank/west_design.csv) · [嵌套比较与校准对照](results/ocean_rank/west.csv) · [主要区间](results/ocean_rank/figures/paired.png) · [分时效](results/ocean_rank/figures/leads.png) · [分支](results/ocean_rank/figures/branches.png)
+
+**事后检查。** 观察[逐格图](results/ocean_rank/figures/seasons.png)后注意到部分退步格沿同一个末输入月排列。后续以既有预报按末输入月重排，保留全部月份和三个 SODA 时段。另看提前 2 至 13 月和 12 至 23 月两个窗口，各包含全部十二个目标季，也共用两个提前量。只检查起报月份、误差偏移和年代的关系，不据此筛选宽度、修改模型或强调某个最优月份。
