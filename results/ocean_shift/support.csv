@@ -1,0 +1,5 @@
+source,variable,members,months,wet_cells,dry_to_active,wet_with_zero,zero_fraction,max_abs
+CMIP5,SSTa,21,1716,29033,0,26,7.7839244e-05,9.330762863159
+CMIP5,T300a,21,1716,29529,0,15,2.96023e-07,6.694620609283
+SODA,SSTa,1,1224,1393,0,0,0.0,7.692596912384
+SODA,T300a,1,1224,1393,0,0,0.0,7.309006690979
