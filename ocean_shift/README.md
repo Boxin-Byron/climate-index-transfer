@@ -21,6 +21,15 @@ all=("${base[@]}" --reference "$RANK")
 python -B -m unittest discover -s tests -p 'test_*shift*.py'
 ```
 
+主试验图与公开表的一致性可在本机检查。绘图需要 Matplotlib 和 NumPy，表格交叉核对仅用 Python 标准库。
+
+```bash
+python -B -m scripts.plot_shift_results --root results/ocean_shift --out runs/shift-plots
+python -B -m unittest discover -s tests -p "test_shift_release.py"
+```
+
+[完整结果](../results/ocean_shift/README.md) · [表格说明及签收摘要](../results/ocean_shift/AUDIT.md)
+
 ## 主评分验收后的补充诊断
 
 [敏感性方案](SENSITIVITY.md)在主评分读取前记录。以下三对命令都依赖主评分独立签收，分别核查目标年代抽样、重新计算时期平均图、同一留出折模型在两类资料上的变化。只需已有资料与网络。每对先生成，后独立复核。如并行，分别使用不同的空闲节点和队列。

@@ -14,7 +14,9 @@
 
 [新结构](docs/shift-architecture.svg)分别编码赤道整体热状态与空间差异。训练期用同一 CMIP5 成员中相隔多年的平均图之差扰动赤道区外的背景温度。三种架构分别做四组配对，另留三个完整成员检查泛化。
 
-[诊断方法](ocean_shift/DIAGNOSIS.md) · [训练前方案](ocean_shift/PLAN.md) · [复现与独立核验](ocean_shift/README.md)
+**第六轮未达标。** 在 1950–1972 年 SODA 开发资料上，联合约束使 A、B、C 提前 13–23 个月的 RMSE 分别下降 0.0341、0.0289、0.0299 ℃。主要收益来自平均暖偏差下降。三项校正区间均跨零，相关点估计均下降，2–12 个月和留出成员上误差增加。仍停留在第一阶段。
+
+[主要结果](results/ocean_shift/README.md) · [按季节和时效的误差图](results/ocean_shift/figures/seasons.png) · [诊断方法](ocean_shift/DIAGNOSIS.md) · [训练前方案](ocean_shift/PLAN.md) · [复现与独立核验](ocean_shift/README.md)
 
 ## 第一阶段第五轮
 
