@@ -85,3 +85,24 @@ python -B -m validation.check_rank_west score "${work[@]}" --data data --workers
 ```bash
 python -B -m scripts.plot_rank --root results/ocean_rank --out runs/rank-figures
 ```
+
+## 事后诊断的复现
+
+以下检查是在主比较完成后追加。它们只使用已选定的逐格权重和开发年份。没有训练新候选或改变主要检验。
+
+[末输入月](origin.py)按距目标中心月的距离重排每一格预报。独立核查从[前轮月份审计表](../results/ocean_cell/data_audit/calendar.csv)反查日期，从签收记录复算三个时段。每个时期单独以 20261228 为随机种子，按同一时期全体预报共同的目标首年序列抽取三年块。普通 95% 区间只作描述，不校正看图后选择月份的影响。
+
+[均值分解](OFFSETS.md)要求末输入月检查完成。保持湿掩码和月份不动，逐个冻结模型计算两类距平分别置零的四组响应，验证原始全场预报。禁止用不同时段分别调参。
+
+```bash
+python -B -m ocean_rank.origin "${work[@]}"
+python -B -m validation.check_rank_origin "${work[@]}" --data data
+python -B -m ocean_rank.offsets "${work[@]}" --data data --workers 8
+python -B -m validation.check_rank_offsets "${work[@]}" --data data --workers 8
+```
+
+末输入月图仅依赖公开汇总表，可在仓库根目录离线绘制。
+
+```bash
+python -B -m scripts.plot_rank_origin --root results/ocean_rank --out runs/rank-figures
+```

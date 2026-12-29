@@ -208,3 +208,9 @@ CMIP5 的 7,920 个新网络均按计划完成四轮。独立程序核对 15,840
 [设计诊断](results/ocean_rank/west_design.csv) · [嵌套比较与校准对照](results/ocean_rank/west.csv) · [主要区间](results/ocean_rank/figures/paired.png) · [分时效](results/ocean_rank/figures/leads.png) · [分支](results/ocean_rank/figures/branches.png)
 
 **事后检查。** 观察[逐格图](results/ocean_rank/figures/seasons.png)后注意到部分退步格沿同一个末输入月排列。后续以既有预报按末输入月重排，保留全部月份和三个 SODA 时段。另看提前 2 至 13 月和 12 至 23 月两个窗口，各包含全部十二个目标季，也共用两个提前量。只检查起报月份、误差偏移和年代的关系，不据此筛选宽度、修改模型或强调某个最优月份。
+
+## 同一输入月份在不同时段的表现
+
+[事后重排](results/ocean_rank/origin.csv)与[分月图](results/ocean_rank/figures/origin.png)覆盖全部末输入月。对每个末输入月，取提前 2 至 13 个月各一次，恰好覆盖 12 个不同目标季。三个 SODA 时期、每种架构与宽度的这项月均 RMSE 都在末输入月为 4 月时最高。换到 12 至 23 月窗则不重复这一排序。
+
+升秩的额外代价随时段反转。仍用 2 至 13 月窗、2 至 4 月三帧输入时，相对 R2 的六组 ΔRMSE 在 1875 至 1924 年均为正，1930 至 1944 年均为负，1950 至 1972 年又都为正。后一个时段的额外误差主要来自逐格偏差平方。这个现象是在看过逐格结果后发现的，不能据此选择模型或判断春季障碍的物理成因。
