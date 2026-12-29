@@ -83,3 +83,15 @@ python -B -m validation.replay_shift_forecasts close "${all[@]}"
 python -B -m ocean_shift.report "${all[@]}"
 python -B -m validation.check_shift_scores "${all[@]}" --data data
 ```
+
+单独运行以下程序核查三个架构的扰动与抽样相同，并从已经独立复算的输入能量得到分区强度。在相同训练成员、时效、目标季和初值上仅计一次。将每轮第一帧在对应区域所有有效点的扰动平方先平均再开方，不重复加权三种架构。未改动的训练样本也计入分母。
+
+```bash
+python -B -m ocean_shift.exposure "${all[@]}"
+```
+
+以下绘图仅使用公开的汇总表，输出目录中不得有同名图。
+
+```bash
+python -B -m scripts.plot_shift_drift --root results/ocean_shift --out runs/shift-plots
+```
