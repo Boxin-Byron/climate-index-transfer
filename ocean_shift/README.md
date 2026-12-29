@@ -21,6 +21,21 @@ all=("${base[@]}" --reference "$RANK")
 python -B -m unittest discover -s tests -p 'test_*shift*.py'
 ```
 
+## 主评分验收后的补充诊断
+
+[敏感性方案](SENSITIVITY.md)在主评分读取前记录。以下三对命令都依赖主评分独立签收，分别核查目标年代抽样、重新计算时期平均图、同一留出折模型在两类资料上的变化。只需已有资料与网络。每对先生成，后独立复核。如并行，分别使用不同的空闲节点和队列。
+
+```bash
+python -B -m ocean_shift.uncertainty "${all[@]}"
+python -B -m validation.check_shift_uncertainty "${all[@]}" --data data
+
+python -B -m ocean_shift.omissions "${all[@]}" --data data --workers 8
+python -B -m validation.replay_shift_omissions "${all[@]}" --data data --workers 8
+
+python -B -m ocean_shift.analogs "${all[@]}" --data data
+python -B -m validation.check_shift_analogs "${all[@]}" --data data
+```
+
 ## 先导诊断
 
 前两项只用原资料和地理档案，核查湿掩码、窗口、变量与代理标签的对齐。后两项向上轮 R4 输入逐格合成的反事实图，独立重放全部组合并以 120 个置换次序重新分配跨期均值变化。
