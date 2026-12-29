@@ -38,3 +38,7 @@
 | `score_review` | `a5e5e0cf39a1152b4aa7d09706b314b400672cd750b40c397c6940ae118eb0e0` |
 | `exposure` | `ec4f5bc5b9869a71ecedc68715f9b686992578a825ff97c040d06f2c15d9a96a` |
 | `uncertainty_review` | `d3dd9a4949ffe0163de85dc987ca035809fcd3b51d1b188efa7feefd676c621c` |
+
+同权重比较的验收摘要为 `fcac27455a1a74c1df8c7bf55445ff9e79826e2ecd2cb68db89b9a7bbdc0b6bc`。
+
+[同权重留出成员检查](analogs.csv)额外重放跨成员折第 1 轮冻结权重 2,160 份，最大预报差 2.38 × 10⁻⁷ ℃。每个成员单列，独立复算 144 行。详见[补充方案](../../ocean_shift/SENSITIVITY.md)。

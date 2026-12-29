@@ -21,6 +21,15 @@ all=("${base[@]}" --reference "$RANK")
 python -B -m unittest discover -s tests -p 'test_*shift*.py'
 ```
 
+## 冻结权重的交互诊断
+
+[交互检验](COUPLING.md)在阅读主比较后专门检验赤道热状态与空间差异的非线性交互。先完成主评分及独立验收。下列两步分别用生产和独立程序从同一批冻结权重计算，不产生新模型。
+
+```bash
+python -B -m ocean_shift.coupling "${all[@]}" --data data --workers 8
+python -B -m validation.replay_shift_coupling "${all[@]}" --data data --workers 8
+```
+
 主试验图与公开表的一致性可在本机检查。绘图需要 Matplotlib 和 NumPy，表格交叉核对仅用 Python 标准库。
 
 ```bash
