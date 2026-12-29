@@ -28,3 +28,5 @@ results/ocean_geo/**/*.csv -text whitespace=cr-at-eol
 results/ocean_geo/figures/*.svg -text -diff linguist-generated=true
 results/ocean_rank/**/*.csv -text whitespace=cr-at-eol
 results/ocean_rank/figures/*.svg -text -diff linguist-generated=true
+results/ocean_shift/**/*.csv -text whitespace=cr-at-eol
+results/ocean_shift/figures/*.svg -text -diff linguist-generated=true
