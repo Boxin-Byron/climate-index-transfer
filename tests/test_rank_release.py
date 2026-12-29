@@ -1,6 +1,7 @@
 """Recompute the public comparisons directly from the released aggregate tables."""
 
 import itertools
+import importlib.util
 import math
 from statistics import fmean
 import unittest
@@ -80,6 +81,57 @@ class RankRelease(unittest.TestCase):
                 self.assertLessEqual(float(p["family_lo"]), float(p["delta_rmse_lo"]))
                 self.assertGreaterEqual(float(p["family_hi"]), float(p["delta_rmse_hi"]))
         self.assertEqual(family, {(m + w, m + "2", "13-23") for m, w in itertools.product("ABC", "48")})
+
+    def test_offset_means_and_per_cell_costs(self):
+        rows = table("offsets", "period", "model", "width", "band", "month")
+        origin = table("origin", "period", "model", "width", "band", "month")
+        self.assertEqual(len(rows), 1404)
+        for (p, m, w, b, month), row in rows.items():
+            self.match(row["full"], sum(float(row[k]) for k in ("null", "sst", "t300")))
+            self.match(row["bias"], float(row["full"]) - float(row["truth"]))
+            self.match(
+                row["delta_bias2"], sum(float(row[k]) for k in ("null_cost", "sst_cost", "t300_cost"))
+            )
+            self.match(row["delta_bias2"], float(row["bias2"]) - float(rows[p, m, "2", b, month]["bias2"]))
+            self.assertGreaterEqual(
+                float(row["mean_abs_interaction"]) + 1e-12, abs(float(row["interaction"]))
+            )
+            if month != "0" and w != "2":
+                self.match(row["delta_bias2"], origin[p, m, w, b, month]["delta_bias2"])
+            if month == "0":
+                for k in ("bias", "bias2", "sst", "t300", "delta_bias2"):
+                    self.match(row[k], fmean(float(rows[p, m, w, b, str(q)][k]) for q in range(1, 13)))
+                if p == "1950-1972" and b in ("2-23", "13-23"):
+                    for k in ("bias", "bias2"):
+                        self.match(row[k], self.bands[m + w, b][k])
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("matplotlib") and importlib.util.find_spec("numpy"),
+        "Matplotlib and NumPy required",
+    )
+    def test_mean_change_figure(self):
+        from scripts import plot_rank_offsets as plot
+
+        rows = table("offsets", "period", "model", "width", "band", "month")
+        fig = plot.figure(rows)
+        try:
+            left, right = fig.axes
+            for i, m in enumerate("ABC"):
+                for p, period in enumerate(plot.PERIODS):
+                    self.match(
+                        left.containers[i + 1][p].get_height(), rows[period, m, "4", "13-23", "0"]["full"]
+                    )
+                for j, w in enumerate("248"):
+                    values = [rows[period, m, w, "13-23", "0"] for period in plot.PERIODS[1:]]
+                    self.match(
+                        sum(x[3 * i + j].get_width() for x in right.containers),
+                        float(values[1]["full"]) - float(values[0]["full"]),
+                    )
+        finally:
+            plot.plt.close(fig)
+        rows["1950-1972", "B", "4", "13-23", "0"]["t300"] = "2"
+        with self.assertRaises(ValueError):
+            plot.figure(rows)
 
     def test_extra_directions(self):
         rows = table("scores/directions", "width", "model", "band")

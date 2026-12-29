@@ -14,6 +14,10 @@
 
 [预先约定](ocean_rank/PLAN.md) · [读出结构图](docs/rank-architecture.svg) · [西区空间对比](ocean_rank/WEST.md) · [训练、重放与统计](ocean_rank/README.md)
 
+**[第五轮开发结果](results/ocean_rank/README.md)未达到晋级要求。** 提前 13 至 23 个月的六项主要误差变化区间都含零。同一网络截去额外方向时，六组相关均降低，五组 RMSE 却略降。相对零距平，九种配置都降低了去均值后的误差方差，但偏差平方的增加抵消了这些收益。从 1930 至 1944 年到 1950 至 1972 年，实况均值只降低 0.012 ℃，冻结模型的预报均值反而升高 0.181 至 0.226 ℃。这一时期差异限于开发资料。
+
+[主要比较](results/ocean_rank/figures/paired.png) · [输入月份](results/ocean_rank/figures/origin.png) · [海温响应分解](results/ocean_rank/figures/offsets.png) · [独立复核](results/ocean_rank/AUDIT.md)
+
 ## 第一阶段第四轮
 
 第四轮采用[地理双支路网络](docs/geo-architecture.svg)，在 302 个地理块上保留末月状态与两次月差。A、B、C 均为按提前量和目标季独立的模型。内层按 2–6、7–12、13–23 个月三个时效段决定预训练与读出修正。外层锁定后核查两支路、固定和学习通道，以及可以由另一支解释的部分。[开发约定](ocean_geo/PLAN.md) · [实现与复现](ocean_geo/README.md)

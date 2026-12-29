@@ -101,8 +101,9 @@ python -B -m ocean_rank.offsets "${work[@]}" --data data --workers 8
 python -B -m validation.check_rank_offsets "${work[@]}" --data data --workers 8
 ```
 
-末输入月图仅依赖公开汇总表，可在仓库根目录离线绘制。
+末输入月图和跨时期均值图仅依赖公开汇总表，可在仓库根目录离线绘制。
 
 ```bash
 python -B -m scripts.plot_rank_origin --root results/ocean_rank --out runs/rank-figures
+python -B -m scripts.plot_rank_offsets --root results/ocean_rank --out runs/rank-figures
 ```
