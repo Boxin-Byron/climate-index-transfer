@@ -12,7 +12,7 @@
 
 **海洋热状态如何调制空间再分布的预报贡献？** 对赤道蓄热、东西温度结构和当前海表状态保留量纲。将余场交给 A、B、C，比较缓慢背景处理与有条件的空间读出。用独立成员估计空间增量的可信度，核查强事件与总体校准是否一致。
 
-[动机与先导](ocean_state/PROBE.md) · [源成员先导表](results/ocean_state/probe.csv) · [固定方案](ocean_state/PLAN.md)
+[动机与先导](ocean_state/PROBE.md) · [源成员先导表](results/ocean_state/probe.csv) · [固定方案](ocean_state/PLAN.md) · [结构图](docs/state-architecture.svg) · [第七轮复现与核验](ocean_state/README.md)
 
 ## 第一阶段第六轮
 

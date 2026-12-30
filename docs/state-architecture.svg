@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+<title id="title">Retaining thermal state while testing state-dependent spatial redistribution</title>
+<desc id="desc">Raw physical coordinates feed a fixed ridge forecast. Complementary fields retain temporal curvature and feed an R4 spatial network, optionally with a heat-conditioned gate. Only the main forecast W applies an internally estimated residual reliability factor.</desc>
+
+<rect width="1600" height="1000" fill="#ffffff"/>
+<g font-family="Helvetica" fill="#183247">
+<text x="42" y="49" font-size="34" font-weight="700">Thermal state and state-dependent spatial redistribution</text>
+<text x="42" y="84" font-size="22" fill="#506477">A ridge forecast from physical coordinates plus an optional heat-dependent spatial response.</text>
+<path d="M40 105H1560" stroke="#c8d7e1" stroke-width="2"/>
+<text x="42" y="137" font-size="24" font-weight="700">1  Physical coordinates and fixed forecast</text>
+<rect x="42" y="157" width="292" height="184" rx="8" fill="#f3f7fa" stroke="#9db4c4" stroke-width="2"/>
+<text x="62" y="191" font-size="23" font-weight="700">Input X</text>
+<text x="62" y="224" font-size="21">Three monthly fields</text>
+<text x="62" y="255" font-size="21">SSTa and T300a</text>
+<text x="62" y="286" font-size="21">Wet-cell masks</text>
+<text x="62" y="318" font-size="20" fill="#506477">Same sample throughout</text>
+<path d="M334 248H378" fill="none" stroke="#52697a" stroke-width="3" /><path fill="#52697a" d="M378 248l-12 -7v14Z"/>
+<rect x="386" y="157" width="515" height="184" rx="8" fill="#e9f7f5" stroke="#16736a" stroke-width="2"/>
+<text x="406" y="191" font-size="23" font-weight="700">Six coordinates from raw X</text>
+<text x="406" y="224" font-size="21">S = Niño3.4 SSTa    /    H = equatorial T300a</text>
+<text x="406" y="255" font-size="21">D = west-positive T300a tilt projection</text>
+<text x="406" y="286" font-size="21">c = three-month mean   /   v = last − first</text>
+<text x="406" y="318" font-size="21">(cS, cH, cD, vS, vH, vD)</text>
+<path d="M901 248H955" fill="none" stroke="#52697a" stroke-width="3" /><path fill="#52697a" d="M955 248l-12 -7v14Z"/>
+<rect x="963" y="157" width="592" height="184" rx="8" fill="#e9f7f5" stroke="#16736a" stroke-width="2"/>
+<text x="983" y="191" font-size="23" font-weight="700">Fixed ridge forecast p</text>
+<text x="983" y="224" font-size="21">Fit for each training split, lead and target season.</text>
+<text x="983" y="255" font-size="21">Same ridge coefficients for A, B and C.</text>
+<text x="983" y="286" font-size="21">Raw coordinates remain unchanged by B.</text>
+<text x="983" y="318" font-size="20" fill="#506477">No neural gradient updates the ridge fit.</text>
+<path d="M40 365H1560" stroke="#c8d7e1" stroke-width="2"/>
+<text x="42" y="399" font-size="24" font-weight="700">2  Complementary field and R4 spatial increment</text>
+<rect x="42" y="420" width="414" height="222" rx="8" fill="#fff4e7" stroke="#b57726" stroke-width="2"/>
+<text x="62" y="454" font-size="23" font-weight="700">Remove only six coordinates</text>
+<text x="62" y="486" font-size="21">U(X) removes the three means and</text>
+<text x="62" y="515" font-size="21">linear tendencies from each frame.</text>
+<text x="62" y="548" font-size="21">U(X − B) also removes the</text>
+<text x="62" y="577" font-size="21">complement of prior mean B.</text>
+<text x="62" y="615" font-size="20" fill="#795426">Three-month curvature is retained.</text>
+
+<path d="M456 531H495" fill="none" stroke="#52697a" stroke-width="3" /><path fill="#52697a" d="M495 531l-12 -7v14Z"/>
+<rect x="503" y="420" width="688" height="222" rx="8" fill="#f0f3fb" stroke="#6474a3" stroke-width="2"/>
+<text x="523" y="454" font-size="23" font-weight="700">R4 spatial network</text>
+<text x="523" y="488" font-size="21">Two spatial branches → wet geographic block pooling</text>
+<text x="523" y="520" font-size="21">→ last frame, middle − first, last − middle</text>
+<text x="523" y="552" font-size="21">→ neighbor attention → four-dimensional projection</text>
+<text x="523" y="584" font-size="21">→ eight regional readouts z → scalar readout F</text>
+<text x="523" y="617" font-size="20" fill="#506477">Second branch: A Fourier, B region exchange, C convolution</text>
+<path d="M1191 531H1230" fill="none" stroke="#52697a" stroke-width="3" /><path fill="#52697a" d="M1230 531l-12 -7v14Z"/>
+<rect x="1238" y="420" width="317" height="222" rx="8" fill="#f0f3fb" stroke="#6474a3" stroke-width="2"/>
+<text x="1258" y="454" font-size="23" font-weight="700">Increment F</text>
+<text x="1258" y="489" font-size="21">Learned from U(X)</text>
+<text x="1258" y="520" font-size="21">or U(X − B)</text>
+<text x="1258" y="558" font-size="20" fill="#506477">Readout starts at zero.</text>
+<text x="1258" y="586" font-size="20" fill="#506477">Initial forecast equals p.</text>
+<path d="M40 665H1560" stroke="#c8d7e1" stroke-width="2"/>
+<text x="42" y="700" font-size="24" font-weight="700">3  Optional interaction and forecast comparisons</text>
+<rect x="42" y="719" width="865" height="123" rx="8" fill="#fff4e7" stroke="#b57726" stroke-width="2"/>
+<text x="62" y="752" font-size="22" font-weight="700">Optional gate G = tanh(cH / 1 °C) [ α vD + wᵀ(zW − zE) ]</text>
+<text x="62" y="785" font-size="20">Uses raw cH and vD, and the west–east difference of regional features z.</text>
+<text x="62" y="817" font-size="20">No direct cH × static cD. Each network is fitted independently.</text>
+<path d="M847 642V711" fill="none" stroke="#52697a" stroke-width="3" /><path fill="#52697a" d="M847 711l-7 -12h14Z"/>
+<rect x="938" y="719" width="617" height="123" rx="8" fill="#e9f7f5" stroke="#16736a" stroke-width="2"/>
+<text x="958" y="752" font-size="22" font-weight="700">Main forecast  W = p + λ(VG − p)</text>
+<text x="958" y="785" font-size="20">Estimate λ in [0,1] on a separate inner split.</text>
+<text x="958" y="817" font-size="20">Only W scales the learned increment.</text>
+<rect x="42" y="860" width="1513" height="91" rx="8" fill="#f3f7fa" stroke="#9db4c4" stroke-width="2"/>
+<text x="62" y="894" font-size="21" font-weight="700">Comparisons</text>
+<text x="230" y="894" font-size="21">R = R4 on X     |     p = ridge only     |     U = p + F(U(X))     |     UG adds G to the U design</text>
+<text x="230" y="926" font-size="21">V = p + F(U(X − B))   |     VG adds G to the V design     |     W scales the VG increment</text>
+<text x="42" y="982" font-size="19" fill="#506477">B is a causal 10-year mean of the same member. S, H and D are temperature proxies whose predictive value is tested.</text>
+</g></svg>
