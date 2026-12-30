@@ -21,6 +21,13 @@ all=("${base[@]}" --reference "$RANK")
 python -B -m unittest discover -s tests -p 'test_*shift*.py'
 ```
 
+以下命令从已公开表格生成[热扰动](../results/ocean_shift/figures/thermal.png)和[删年图](../results/ocean_shift/figures/omissions.png)，核对补充表格。绘图前保证输出目录中没有同名文件。
+
+```bash
+python -B -m scripts.plot_shift_physics --root results/ocean_shift --out runs/shift-plots
+python -B -m unittest discover -s tests -p "test_shift_physics_release.py"
+```
+
 ## 冻结权重的交互诊断
 
 [交互检验](COUPLING.md)在阅读主比较后专门检验赤道热状态与空间差异的非线性交互。先完成主评分及独立验收。下列两步分别用生产和独立程序从同一批冻结权重计算，不产生新模型。
