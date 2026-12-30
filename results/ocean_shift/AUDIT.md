@@ -42,3 +42,11 @@
 同权重比较的验收摘要为 `fcac27455a1a74c1df8c7bf55445ff9e79826e2ecd2cb68db89b9a7bbdc0b6bc`。
 
 [同权重留出成员检查](analogs.csv)额外重放跨成员折第 1 轮冻结权重 2,160 份，最大预报差 2.38 × 10⁻⁷ ℃。每个成员单列，独立复算 144 行。详见[补充方案](../../ocean_shift/SENSITIVITY.md)。
+
+### 查看主结果后的交互核查
+
+[同权重推理方案](../../ocean_shift/COUPLING.md)登记在 [165e4bf](https://github.com/Boxin-Byron/climate-index-transfer/commit/165e4bf3c3a691ae0492f6b184222ccae362cdc9)。[独立重放](../../validation/replay_shift_coupling.py)覆盖 15,840 份主试验权重及 4,320 份跨成员折权重。每个权重都与正式预报使用的文件和张量摘要对应。重算温度场拆分、K 预报、背景交换、热扰动和跨成员预报，最大绝对差 7.15 × 10⁻⁷ ℃。S、SP 两组逐年核对切换前后的静态外区差值，符合预设恒等式。[独立统计](../../validation/check_shift_coupling.py)复算 324 行。
+
+[诊断结果](INTERACTIONS.md)区分原权重改变与同权重交互切换。四张表的 old 均指该行权重正常使用的 J 或加性预报，k 表示同权重下的部分交互预报。mixed 和 abs 分别表示混合响应的有符号和绝对值平均。delta 均为后者 K 减相应 old。成员表的 lead=0 为 6 个固定时效等权平均，按时效与架构锁定与主试验相同的轮次。
+
+验收摘要为 `263ad026634fbde153d46348c895d3d10e9332a45a1e545433c524121720bcdd`。
