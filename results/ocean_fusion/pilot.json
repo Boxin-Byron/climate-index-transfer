@@ -1,0 +1,184 @@
+{
+  "audit_code_sha256": "74a43523c95e092c0edf4862d36c14ba879b1513d4ea7a364f7cab176fec6932",
+  "audit_runtime": {
+    "numpy": "1.21.5",
+    "python": "3.9.12",
+    "torch": "2.6.0+cpu"
+  },
+  "cell": {
+    "lead": 7,
+    "season": 12,
+    "seed": 42
+  },
+  "development_archives_verified": 4,
+  "flags": [],
+  "models": {
+    "T": {
+      "calibration_cpu_seconds": 63.132215927000004,
+      "calibration_replay_max_abs": 1.526307191745957e-09,
+      "calibration_seconds": 16.054783958941698,
+      "checkpoint_checks": {
+        "initial": {
+          "affinity": 0.0,
+          "attention_shift": 0.0,
+          "formal_replay_max_abs": 5.960464477539063e-08,
+          "initial_attention_output_change_rms": 2.012189220828959e-08,
+          "orthogonality": 1.7881393432617188e-07,
+          "probe_examples": 57,
+          "reconstruction": 4.76837158203125e-07,
+          "row_sum": 0.0,
+          "same_site_output_change_rms": 0.050131702564860915,
+          "zero_departure": 0.0
+        },
+        "source": {
+          "affinity": 0.0,
+          "attention_shift": 0.4806501269340515,
+          "formal_replay_max_abs": 1.7881393432617188e-07,
+          "initial_attention_output_change_rms": 0.01961982616230767,
+          "orthogonality": 3.5762786865234375e-07,
+          "probe_examples": 57,
+          "reconstruction": 4.76837158203125e-07,
+          "row_sum": 1.7881393432617188e-07,
+          "same_site_output_change_rms": 0.07413999846549742,
+          "zero_departure": 1.1920928955078125e-07
+        },
+        "transfer": {
+          "affinity": 0.0,
+          "attention_shift": 0.751691997051239,
+          "formal_replay_max_abs": 1.1920928955078125e-07,
+          "initial_attention_output_change_rms": 0.016284038313371968,
+          "orthogonality": 4.76837158203125e-07,
+          "probe_examples": 6,
+          "reconstruction": 1.9073486328125e-06,
+          "row_sum": 1.1920928955078125e-07,
+          "same_site_output_change_rms": 0.1398525521264653,
+          "zero_departure": 1.7881393432617188e-07
+        }
+      },
+      "flags": [],
+      "initial_regeneration_max_abs": 0.0,
+      "peak_mib": 3601.73046875,
+      "runtime": {
+        "numpy": "1.21.5",
+        "python": "3.9.12",
+        "torch": "2.6.0+cpu"
+      },
+      "seconds_total": 176.49340746179223,
+      "status": "passed",
+      "steps_and_cost": {
+        "source": {
+          "cpu_seconds": 583.155232823,
+          "examples": 1962,
+          "seconds": 148.48168398067355,
+          "steps": 92
+        },
+        "transfer": {
+          "cpu_seconds": 14.819739641999945,
+          "examples": 50,
+          "seconds": 3.7365900315344334,
+          "steps": 3
+        }
+      }
+    },
+    "U": {
+      "calibration_cpu_seconds": 59.800513472,
+      "calibration_replay_max_abs": 1.526307191745957e-09,
+      "calibration_seconds": 15.095579370856285,
+      "checkpoint_checks": {
+        "initial": {
+          "affinity": 0.0,
+          "attention_shift": 0.0,
+          "formal_replay_max_abs": 0.0,
+          "initial_attention_output_change_rms": 0.0,
+          "orthogonality": 1.7881393432617188e-07,
+          "probe_examples": 57,
+          "reconstruction": 4.76837158203125e-07,
+          "row_sum": 0.0,
+          "same_site_output_change_rms": 0.04953960251213939,
+          "zero_departure": 0.0
+        },
+        "source": {
+          "affinity": 0.0,
+          "attention_shift": 0.5015882253646851,
+          "formal_replay_max_abs": 0.0,
+          "initial_attention_output_change_rms": 0.020246804778546956,
+          "orthogonality": 4.172325134277344e-07,
+          "probe_examples": 57,
+          "reconstruction": 4.76837158203125e-07,
+          "row_sum": 1.7881393432617188e-07,
+          "same_site_output_change_rms": 0.07482051530830709,
+          "zero_departure": 1.4901161193847656e-07
+        },
+        "transfer": {
+          "affinity": 0.0,
+          "attention_shift": 0.7737032771110535,
+          "formal_replay_max_abs": 0.0,
+          "initial_attention_output_change_rms": 0.025568814367025027,
+          "orthogonality": 4.76837158203125e-07,
+          "probe_examples": 6,
+          "reconstruction": 1.9073486328125e-06,
+          "row_sum": 1.7881393432617188e-07,
+          "same_site_output_change_rms": 0.10897592928887997,
+          "zero_departure": 1.4901161193847656e-07
+        }
+      },
+      "flags": [],
+      "initial_regeneration_max_abs": 0.0,
+      "peak_mib": 2169.9765625,
+      "runtime": {
+        "numpy": "1.21.5",
+        "python": "3.9.12",
+        "torch": "2.6.0+cpu"
+      },
+      "seconds_total": 53.22303186357021,
+      "status": "passed",
+      "steps_and_cost": {
+        "source": {
+          "cpu_seconds": 118.85829355,
+          "examples": 1962,
+          "seconds": 30.702150989323854,
+          "steps": 92
+        },
+        "transfer": {
+          "cpu_seconds": 2.990700445000016,
+          "examples": 50,
+          "seconds": 0.7547267936170101,
+          "steps": 3
+        }
+      }
+    }
+  },
+  "paired": {
+    "archive_and_fitting_calendar_match": true,
+    "batch_size_counts_rederived_from_seeds": {
+      "source": {
+        "21": 62,
+        "22": 30
+      },
+      "transfer": {
+        "16": 1,
+        "17": 2
+      }
+    },
+    "calibration_receipt_exact": true,
+    "exact_tensor_equality": true,
+    "initial_checkpoint_file_digest_equal": true,
+    "initial_tensor_signature_equal": true,
+    "matching_batch_seeds": true,
+    "max_abs_tensor_difference": 0.0,
+    "runtime_equal": true,
+    "source_scale_exact": true,
+    "source_scale_max_abs_difference": 0.0
+  },
+  "pilot_receipts": {
+    "T": "e4c0a2f9e7f6529d5102ebcf28adeaaee4a19940bdfc7e183ffa428662374f73",
+    "U": "5bb978e69d6a16166e99d06866bdaf78c46bb1874d6ff4b4a05595c45fd00ba4"
+  },
+  "scope": "fitting-only technical replay",
+  "selection_eligible": false,
+  "status": "passed",
+  "training_code_sha256": "823849d6072d3cc6b48cbf8512648afc92979cce957a9b70a370f6542e3652b7",
+  "training_model_sha256": "cfda4db68f28489b382d41b85a255b7a8fbb71986f7218d715afc4887d9e80a7",
+  "training_pilot_sha256": "d700fd97c8e18b691149934920db0ad0689458da851caec59e99f2e7a10d5fd1",
+  "version": 1
+}
