@@ -172,6 +172,9 @@ class TestFusionModel(unittest.TestCase):
         torch.testing.assert_close(t(x, wet), first, rtol=0, atol=0)
         torch.manual_seed(801)
         torch.testing.assert_close(cut(x, wet), first, rtol=0, atol=0)
+        with torch.inference_mode():
+            with self.assertRaisesRegex(RuntimeError, "forward-mode AD"):
+                t(x, wet)
 
     def test_masked_inputs_and_exact_frozen_west_path(self):
         x, wet = self.sample()
@@ -205,6 +208,9 @@ class TestFusionModel(unittest.TestCase):
             torch.testing.assert_close(mixed[~receive], full[~receive], rtol=0, atol=0)
             torch.testing.assert_close(mixed[..., 4:], full[..., 4:], rtol=0, atol=0)
             torch.testing.assert_close(mixed[..., :4][receive], expected[receive])
+            slope, curve = u.pathway_terms(x, wet)
+            torch.testing.assert_close(mixed[..., :4], full[..., :4] + slope + curve,
+                                       rtol=0, atol=0)
             torch.testing.assert_close(u(x, wet, diagnostic="mean_attention",
                                           static_attention=weights[0]), clean, rtol=0, atol=0)
             torch.testing.assert_close(u(x, wet, diagnostic="west_swap", west_x=x),

@@ -176,7 +176,7 @@ class FusionModel(nn.Module):
 
     @staticmethod
     def _masked(x, wet):
-        if x.ndim != 5 or x.shape[1:] != (3, 2, HEIGHT, WIDTH):
+        if x.ndim != 5 or not x.shape[0] or x.shape[1:] != (3, 2, HEIGHT, WIDTH):
             raise ValueError("Expected x shaped [B,3,2,24,72]")
         if wet.shape != (x.shape[0], 2, HEIGHT, WIDTH) or wet.dtype != torch.bool:
             raise ValueError("Expected Boolean wet shaped [B,2,24,72]")
@@ -303,8 +303,7 @@ class FusionModel(nn.Module):
         return ((delta[..., 2] - delta[..., 0])[..., None] * b[..., None, :],
                 -3 * delta[..., 1, None] * c[..., None, :])
 
-    def _path_mixing(self, x, wet, values, weights, mode, west_x, surface_x):
-        full = weights @ values
+    def _path_surface_terms(self, x, wet, values, weights, mode, west_x, surface_x):
         if mode == "surface_swap":
             if surface_x is None:
                 raise ValueError("surface_swap requires the aligned alternate-year input")
@@ -321,9 +320,27 @@ class FusionModel(nn.Module):
             local, mixed = self._features(self._west_input(x, wet, mode, west_x=west_x))
             altered = self._attention(self._tokens(local, mixed))
             slope, curve = self._surface_terms(altered - weights, values[..., :4])
-        alternate = full[..., :4] + slope + curve
         receive = (wet[:, 0] & self.receive)[..., None, None, None]
-        surface = torch.where(receive, alternate, full[..., :4])
+        return torch.where(receive, slope, 0.0), torch.where(receive, curve, 0.0)
+
+    def pathway_terms(self, x, wet, diagnostic="cut", west_x=None, surface_x=None):
+        """Change from U in the two surface contrasts, at the pre-FF readout.
+
+        Both outputs are [B,24,72,8,3,4], zero off the SST-wet receive region.
+        """
+        if self.kind != "U" or self.training or diagnostic not in (
+            "cut", "west_swap", "surface_swap", "west_mean", "west_shape", "west_edge"
+        ):
+            raise ValueError("Pathway terms require frozen U and a West-path diagnostic")
+        x = self._masked(x, wet)
+        tokens = self._tokens(*self._features(x))
+        return self._path_surface_terms(x, wet, self._values(tokens), self._attention(tokens),
+                                        diagnostic, west_x, surface_x)
+
+    def _path_mixing(self, x, wet, values, weights, mode, west_x, surface_x):
+        full = weights @ values
+        slope, curve = self._path_surface_terms(x, wet, values, weights, mode, west_x, surface_x)
+        surface = full[..., :4] + slope + curve
         return torch.cat((surface, full[..., 4:]), dim=-1)
 
     def _first_preactivation(self, x, wet, diagnostic=None, west_x=None, surface_x=None,
@@ -361,6 +378,7 @@ class FusionModel(nn.Module):
         z = equal_max_pool(torch.tanh(z))
         z = equal_max_pool(torch.tanh(self.conv2(_same_pad(z, (2, 4)))))
         z = torch.tanh(self.conv3(_same_pad(z, (2, 4))))
+        # Position weights store [hidden, channel, latitude, longitude].
         flattened = F.dropout(z.reshape(z.shape[0], -1), p=0.2, training=self.training)
         hidden = torch.tanh(self.position(flattened))
         return self.head(hidden).squeeze(-1)
@@ -393,6 +411,8 @@ class FusionModel(nn.Module):
             if self.training:
                 raise ValueError("Frozen pathway diagnostics require evaluation mode")
         if self.kind == "T":
+            if torch.is_inference_mode_enabled():
+                raise RuntimeError("T needs forward-mode AD during evaluation; use torch.no_grad()")
             reference, tangent = k_reference(x)
             value, direction = torch.func.jvp(lambda field: self._complete(field, wet),
                                               (reference,), (tangent,))
