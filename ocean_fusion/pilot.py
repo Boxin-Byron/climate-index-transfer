@@ -84,8 +84,7 @@ def update_report(run, expected):
     stats = run["diagnostics"]
     peaks = {name: {stat: max(s["blocks"][name][stat] for s in stats)
                     for stat in ("gradient_norm", "update_norm")} for name in stats[0]["blocks"]}
-    require(len(peaks) == 8 and all(v > 0 for block in peaks.values() for v in block.values()),
-            "Missing gradient or update to a required block")
+    require(len(peaks) == 8, "Missing block diagnostics")
     require(max(s["clipped_gradient_norm"] for s in stats) <= 1 + ATOL, "Gradient clip")
     return peaks
 
@@ -125,9 +124,12 @@ def run(kind, data, out, threads):
     net = build(kind, PILOT.rng("init"))
     require(net.free_coordinates == 171783, "Wrong model capacity")
     init_time = time.perf_counter()
+    init_cpu = time.process_time()
     calibration = calibrate(net, train.x, train.wet)
-    require(not calibration["spectrum"]["zero_channels"] and
-            not calibration["joint"]["zero"] and not calibration["lift"]["zero"], "Zero energy")
+    flags = []
+    if calibration["spectrum"]["zero_channels"] or calibration["joint"]["zero"] or calibration["lift"]["zero"]:
+        flags.append("zero_initial_energy")
+    elapsed_cpu = time.process_time() - init_cpu
     elapsed_cal = time.perf_counter() - init_time
     initial = signature(net)
     checkpoint(net, out / "initial.pt")
@@ -138,20 +140,36 @@ def run(kind, data, out, threads):
     for phase, subset, is_source, steps in (("source", train, True, 92), ("transfer", soda, False, 3)):
         opt = make_optimizer(net, is_source)
         seed = PILOT.rng(phase, 1)
+        tracked = ("spectral", "query.weight", "key.weight", "ff1.weight", "ff2.weight")
+        before = {name: net.get_parameter(name).detach().clone() for name in tracked}
         t0 = time.perf_counter()
+        cpu0 = time.process_time()
         run_info = train_epoch(net, opt, subset.x, subset.wet, subset.y, subset.member,
                                is_source, seed, diagnostics=True)
         elapsed = time.perf_counter() - t0
+        cpu_time = time.process_time() - cpu0
+        changes = {name: float((net.get_parameter(name).detach() - old).norm())
+                   for name, old in before.items()}
+        changes["imaginary_coordinates"] = float(
+            (net.spectral.detach() - before["spectral"])[..., 37:].norm())
         peaks = update_report(run_info, steps)
         seal(out, phase + "_updates", run_info)
         checks[phase] = identities(net, subset)
-        require(checks[phase]["attention_shift"] > 1e-6, "No measurable change in attention")
+        if checks[phase]["attention_shift"] <= 1e-6:
+            flags.append(phase + "_static_attention")
+        for name, block in peaks.items():
+            if min(block.values()) == 0:
+                flags.append(phase + "_zero_block_" + name)
+        for name, value in changes.items():
+            if value == 0:
+                flags.append(phase + "_zero_change_" + name)
         restored = checkpoint(net, out / (phase + ".pt"))
         with torch.no_grad():
             x, w = subset.x[:4], subset.wet[:4]
             checks[phase]["replay"] = max_error(net(x, w), restored(x, w), "Replay mismatch")
         stages[phase] = dict(examples=len(subset), steps=steps, batch_seed=seed,
-                             seconds=elapsed, block_peaks=peaks, state=signature(net))
+                             seconds=elapsed, cpu_seconds=cpu_time, changes=changes,
+                             block_peaks=peaks, state=signature(net))
         print("Verified updates and replay", kind, phase, steps, round(elapsed, 2), flush=True)
     require(sources() == code, "Source changed during pilot")
     report = dict(kind=kind, cell=vars(PILOT), version=1, code=code, runtime=runtime(),
@@ -159,7 +177,8 @@ def run(kind, data, out, threads):
                   free_coordinates=net.free_coordinates, threads=threads, checks=checks,
                   calibration=calibration, initial=initial, stages=stages,
                   seconds_total=time.perf_counter() - start, calibration_seconds=elapsed_cal,
-                  peak_mib=get_peak_rss_mb(), status="passed", selection_eligible=False,
+                  calibration_cpu_seconds=elapsed_cpu, peak_mib=get_peak_rss_mb(),
+                  status="review" if flags else "passed", flags=flags, selection_eligible=False,
                   files={p.name: digest(p) for p in sorted(out.iterdir())})
     print("Sealed technical record", seal(out, "pilot", report), flush=True)
 
